@@ -1,0 +1,1893 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#09060d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="TFI Banisa" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>TFI Banisa — Telugu Cinema Card Game</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --gold: #f59e0b;
+      --gold-light: #fde68a;
+      --velvet-dark: #09060d;
+      --velvet-card: #140f1d;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 1rem;
+      background-color: var(--velvet-dark);
+      background-image:
+        radial-gradient(circle at 50% 0%, rgba(180, 83, 9, 0.22) 0%, transparent 55%),
+        radial-gradient(circle at 15% 85%, rgba(136, 19, 55, 0.2) 0%, transparent 45%),
+        radial-gradient(circle at 85% 85%, rgba(67, 20, 120, 0.22) 0%, transparent 45%);
+      color: #f8fafc;
+      min-height: 100vh;
+      min-height: 100dvh;
+      overflow-wrap: anywhere;
+      padding-bottom: env(safe-area-inset-bottom);
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    header.sticky {
+      padding-top: env(safe-area-inset-top);
+    }
+
+    .font-cinema {
+      font-family: 'Cinzel', serif;
+    }
+
+    /* Marquee gold shimmer */
+    .gold-gradient-text {
+      background: linear-gradient(135deg, #fef08a 0%, #f59e0b 45%, #d97706 75%, #fde047 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .gold-border {
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      box-shadow: 0 0 25px rgba(245, 158, 11, 0.08);
+    }
+
+    /* Trading Card Styling */
+    .tfi-card {
+      position: relative;
+      max-width: 100%;
+      border-radius: 1rem;
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.24s ease, border-color 0.2s ease;
+      user-select: none;
+      overflow: hidden;
+    }
+
+    .tfi-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.16) 0%, rgba(255,255,255,0) 45%, rgba(255,255,255,0.06) 100%);
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .hand-card:hover {
+      transform: translateY(-14px) scale(1.04);
+      z-index: 30;
+    }
+
+    .hand-card.selected {
+      transform: translateY(-20px) scale(1.06);
+      box-shadow: 0 18px 36px -6px rgba(245, 158, 11, 0.55);
+      border-color: #fbbf24 !important;
+      z-index: 35;
+    }
+
+    /* Card Back Pattern */
+    .card-back {
+      background: radial-gradient(circle at center, #2e1065 0%, #140826 100%);
+      border: 2px solid rgba(245, 158, 11, 0.45);
+      background-image:
+        radial-gradient(rgba(245, 158, 11, 0.16) 1px, transparent 1px),
+        radial-gradient(circle at center, #311042 0%, #11071f 100%);
+      background-size: 14px 14px, 100% 100%;
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.86) translateY(12px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+
+    .animate-pop-in {
+      animation: popIn 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 15px rgba(239, 68, 68, 0.45); }
+      50% { box-shadow: 0 0 30px rgba(239, 68, 68, 0.85); }
+    }
+
+    .pulse-danger {
+      animation: pulseGlow 1.5s infinite;
+    }
+
+    /* Custom Scrollbar */
+    ::-webkit-scrollbar {
+      height: 7px;
+      width: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(255,255,255,0.04);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(245, 158, 11, 0.4);
+      border-radius: 999px;
+    }
+
+    img, video, iframe, embed, object {
+      max-width: 100%;
+    }
+
+    img, video {
+      height: auto;
+    }
+
+    #headerMenuButton {
+      display: none;
+    }
+
+    @media (width < 768px), (pointer: coarse) and (width < 1024px) and (height < 500px) {
+      body {
+        padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+      }
+
+      :is(#app, .game-modal, #toastContainer) :is(p, button, input[type="text"], .body-copy, .card-name) {
+        font-size: 1rem;
+      }
+
+      :is(#app, .game-modal) :is(p, .body-copy) {
+        line-height: 1.5;
+      }
+
+      :is(#app, .game-modal) :is(button, a[href], input[type="text"], label:has(input)) {
+        min-width: 44px;
+        min-height: 44px;
+      }
+
+      #headerMenuButton {
+        display: grid;
+      }
+
+      #headerMenuButton[aria-expanded="false"] + #headerNav {
+        display: none;
+      }
+
+      #headerNav {
+        position: absolute;
+        top: calc(100% + 0.5rem);
+        right: 0.75rem;
+        width: min(15rem, calc(100% - 1.5rem));
+        max-height: 55dvh;
+        overflow-y: auto;
+        padding: 0.5rem;
+        flex-direction: column;
+        align-items: stretch;
+        background: #161022;
+        border: 1px solid rgba(245, 158, 11, 0.35);
+        border-radius: 1rem;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+      }
+
+      #headerNav button {
+        text-align: left;
+      }
+
+      #app .brand-caption {
+        font-size: 0.6875rem;
+        line-height: 1.375;
+      }
+
+      body .game-modal {
+        padding: max(0.75rem, env(safe-area-inset-top)) max(0.75rem, env(safe-area-inset-right))
+          max(0.75rem, env(safe-area-inset-bottom)) max(0.75rem, env(safe-area-inset-left));
+      }
+
+      .game-modal .modal-panel {
+        max-height: 100%;
+        padding: 0.75rem;
+      }
+
+      .game-modal .modal-heading {
+        flex-wrap: nowrap;
+        gap: 0.75rem;
+      }
+
+      #deckBrowserModal .deck-browser-content {
+        overflow-y: auto;
+      }
+
+      #deckBrowserGrid {
+        flex: none;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 7.5rem), 1fr));
+        overflow: visible;
+        padding-right: 0;
+      }
+
+      #toastContainer {
+        left: max(0.75rem, env(safe-area-inset-left));
+        right: max(0.75rem, env(safe-area-inset-right));
+        bottom: max(0.75rem, env(safe-area-inset-bottom));
+        align-items: flex-end;
+      }
+
+      #app :is(.hand-grid, .player-roster) {
+        display: grid;
+        align-items: stretch;
+        overflow: visible;
+      }
+
+      .player-roster {
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr));
+      }
+
+      #app .hand-grid {
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 7.5rem), 1fr));
+        padding-inline: 0;
+      }
+
+      #app .hand-card {
+        width: 100%;
+        height: auto;
+      }
+
+      .hand-card:hover, .hand-card.selected {
+        transform: none;
+      }
+
+      #app .movie-field {
+        flex: 0 0 100%;
+      }
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-amber-500 selection:text-black">
+
+  <div id="app" class="min-h-screen flex flex-col">
+    <!-- Top Header -->
+    <header class="w-full border-b border-amber-500/20 bg-black/50 backdrop-blur-md sticky top-0 z-40">
+      <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+        <a href="./" class="flex min-w-0 items-center gap-3" onclick="event.preventDefault(); confirmReturnHome()">
+          <div class="w-10 h-10 shrink-0 rounded-xl bg-gradient-to-br from-amber-400 to-amber-700 flex items-center justify-center text-black font-black text-xl shadow-lg shadow-amber-500/20">
+            🎬
+          </div>
+          <div>
+            <h1 class="font-cinema text-lg sm:text-2xl font-black tracking-wider gold-gradient-text leading-none">
+              TFI BANISA
+            </h1>
+            <p class="brand-caption text-[11px] text-amber-200/60 tracking-widest uppercase mt-0.5">
+              75-Card Telugu Cinema Showdown
+            </p>
+          </div>
+        </a>
+
+        <button id="headerMenuButton" type="button" aria-label="Game menu" aria-expanded="false" aria-controls="headerNav"
+          class="shrink-0 place-items-center rounded-lg bg-white/5 hover:bg-white/10 border border-amber-500/35 text-amber-300">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+            <path d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+        <nav id="headerNav" aria-label="Game" class="flex items-center gap-2 sm:gap-3">
+          <button onclick="toggleDeckBrowser(true)" class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-xs sm:text-sm font-semibold text-amber-200 transition flex items-center gap-1.5">
+            <span>🃏</span> <span>75-Card</span> Deck
+          </button>
+          <button onclick="toggleRulesModal(true)" class="px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-xs sm:text-sm font-semibold text-amber-300 transition flex items-center gap-1.5">
+            <span>📜</span> Rules
+          </button>
+          <button id="headerHomeBtn" onclick="confirmReturnHome()" class="hidden px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-xs sm:text-sm font-semibold text-rose-300 transition">
+            Exit
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main Dynamic Container -->
+    <main id="mainContainer" class="flex-1 flex flex-col max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6">
+      <!-- Content injected by JS -->
+    </main>
+  </div>
+
+  <!-- Rules Modal -->
+  <div id="rulesModal" class="game-modal fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="modal-panel bg-[#161022] border border-amber-500/40 rounded-2xl max-w-2xl w-full max-h-[88vh] overflow-y-auto p-6 shadow-2xl animate-pop-in">
+      <div class="modal-heading flex items-center justify-between border-b border-white/10 pb-4 mb-4">
+        <h2 class="font-cinema text-2xl font-black gold-gradient-text">How to Play TFI Banisa</h2>
+        <button type="button" aria-label="Close rules" onclick="toggleRulesModal(false)" class="modal-close w-8 h-8 shrink-0 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-gray-300">✕</button>
+      </div>
+      <div class="space-y-4 text-sm sm:text-base text-gray-200 leading-relaxed">
+        <div class="grid grid-cols-3 gap-2 text-center bg-black/40 p-3 rounded-xl border border-white/5">
+          <div><div class="text-amber-400 font-bold">2–8 Players</div><div class="text-xs text-gray-400">Pass & Play / Bots</div></div>
+          <div><div class="text-amber-400 font-bold">75 Cards</div><div class="text-xs text-gray-400">6 TFI Categories</div></div>
+          <div><div class="text-amber-400 font-bold">20–40 Mins</div><div class="text-xs text-gray-400">Bluff & Connect</div></div>
+        </div>
+        <div>
+          <h3 class="font-bold text-amber-300 text-base mb-1">1. The Core Idea</h3>
+          <p>One card sits face up in the center. On your turn, play a card from your hand that <strong>shares a Telugu movie</strong> with the center card, and name that movie out loud! If you cannot name a shared film, draw 1 card and pass your turn. First player to empty their hand wins.</p>
+        </div>
+        <div>
+          <h3 class="font-bold text-amber-300 text-base mb-1">2. Film Verification & Table Honor ✅</h3>
+          <p>When you play a card and enter a movie title, the game automatically verifies the connection against the TFI filmography database (supporting spelling aliases like <em>Bahubali</em> or <em>Pushpa</em>). If you name a rare cameo or older classic not in the quick database, the table can simply tap <strong>"Table Approves"</strong> to keep the game flowing!</p>
+        </div>
+        <div>
+          <h3 class="font-bold text-amber-300 text-base mb-1">3. "TFI BANISA!" Callout 📣</h3>
+          <p>When you are down to <strong>1 card</strong>, hit the <strong>Shout TFI BANISA!</strong> button before ending your turn. If you forget, anyone can catch you and force you to draw 2 penalty cards!</p>
+        </div>
+        <div>
+          <h3 class="font-bold text-amber-300 text-base mb-1">4. No Repeat Movies</h3>
+          <p>By default, once a movie title is used in a round (e.g., <em>Baahubali</em> or <em>RRR</em>), it cannot be repeated again in that round—keeping players digging deep into Tollywood trivia!</p>
+        </div>
+      </div>
+      <div class="mt-6 flex justify-end">
+        <button onclick="toggleRulesModal(false)" class="px-6 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 text-black font-bold hover:brightness-110 transition">
+          Got It, Let's Roll! 🎬
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 75-Card Deck Browser Modal -->
+  <div id="deckBrowserModal" class="game-modal fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="modal-panel bg-[#161022] border border-amber-500/40 rounded-2xl max-w-5xl w-full max-h-[88vh] flex flex-col p-5 sm:p-6 shadow-2xl animate-pop-in">
+      <div class="modal-heading flex flex-wrap items-center justify-between gap-3 border-b border-white/10 pb-4 mb-4">
+        <div>
+          <h2 class="font-cinema text-xl sm:text-2xl font-black gold-gradient-text">The 75-Card TFI Deck</h2>
+          <p class="text-xs text-gray-400">Every icon across Heroes, Heroines, Comedians, Music, Villains & Character Artists</p>
+        </div>
+        <button type="button" aria-label="Close deck browser" onclick="toggleDeckBrowser(false)" class="modal-close w-8 h-8 shrink-0 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-gray-300">✕</button>
+      </div>
+      <div class="deck-browser-content flex min-h-0 flex-col">
+        <div id="deckFilterBar" class="flex flex-wrap gap-2 mb-4"></div>
+        <div id="deckBrowserGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3 overflow-y-auto pr-1"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Confirm / Toast Banner -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // 1. COMPLETE 75-CARD TELUGU CINEMA DECK & BESPOKE PORTRAIT ATTRIBUTES
+    // =========================================================================
+    const CATEGORIES = {
+      HERO: {
+        id: 'HERO',
+        label: 'Hero',
+        icon: '🦸',
+        gradient: 'from-amber-700 via-amber-800 to-stone-950',
+        badge: 'bg-amber-400 text-black',
+        border: 'border-amber-400/70'
+      },
+      HEROINE: {
+        id: 'HEROINE',
+        label: 'Heroine',
+        icon: '💃',
+        gradient: 'from-rose-700 via-pink-900 to-stone-950',
+        badge: 'bg-pink-400 text-black',
+        border: 'border-pink-400/70'
+      },
+      COMEDIAN: {
+        id: 'COMEDIAN',
+        label: 'Comedian',
+        icon: '😂',
+        gradient: 'from-emerald-700 via-teal-900 to-stone-950',
+        badge: 'bg-emerald-400 text-black',
+        border: 'border-emerald-400/70'
+      },
+      MUSIC: {
+        id: 'MUSIC',
+        label: 'Music',
+        icon: '🎵',
+        gradient: 'from-violet-700 via-purple-900 to-stone-950',
+        badge: 'bg-violet-300 text-black',
+        border: 'border-violet-400/70'
+      },
+      VILLAIN: {
+        id: 'VILLAIN',
+        label: 'Villain',
+        icon: '😈',
+        gradient: 'from-red-800 via-rose-950 to-stone-950',
+        badge: 'bg-red-400 text-black',
+        border: 'border-red-400/70'
+      },
+      CHARACTER: {
+        id: 'CHARACTER',
+        label: 'Character',
+        icon: '🎭',
+        gradient: 'from-sky-700 via-indigo-900 to-stone-950',
+        badge: 'bg-sky-300 text-black',
+        border: 'border-sky-400/70'
+      }
+    };
+
+    // Helper: Strip any moniker/epithet tags if present in a card name
+    function cleanCardName(rawName) {
+      return String(rawName || '')
+        .split(/[|•–—-]/)[0]
+        .trim();
+    }
+
+    // Exactly 75 distinct Telugu cinema personalities (clean names only, no epithet tags)
+    const TFI_DECK_DATA = [
+      // 20 Heroes
+      { id: 1, name: 'Chiranjeevi', cat: 'HERO', art: { skin: '#c68652', hair: 'mega', beard: 'stache', glasses: 'aviator', outfit: '#b91c1c', prop: 'none', expr: 'charm' } },
+      { id: 2, name: 'Mahesh Babu', cat: 'HERO', art: { skin: '#e8b892', hair: 'sleek', beard: 'clean', glasses: 'none', outfit: '#1d4ed8', prop: 'none', expr: 'charm' } },
+      { id: 3, name: 'Prabhas', cat: 'HERO', art: { skin: '#c98856', hair: 'longwavy', beard: 'fullbeard', glasses: 'none', outfit: '#78350f', prop: 'crown', expr: 'fierce' } },
+      { id: 4, name: 'Allu Arjun', cat: 'HERO', art: { skin: '#d69765', hair: 'pushpa', beard: 'rugged', glasses: 'none', outfit: '#9a3412', prop: 'none', expr: 'swag' } },
+      { id: 5, name: 'Jr NTR', cat: 'HERO', art: { skin: '#c48350', hair: 'spiky', beard: 'fullbeard', glasses: 'none', outfit: '#991b1b', prop: 'none', expr: 'fierce' } },
+      { id: 6, name: 'Ram Charan', cat: 'HERO', art: { skin: '#cc8b58', hair: 'pompadour', beard: 'fullbeard', glasses: 'aviator', outfit: '#7c2d12', prop: 'none', expr: 'swag' } },
+      { id: 7, name: 'Pawan Kalyan', cat: 'HERO', art: { skin: '#d49564', hair: 'swept', beard: 'stubble', glasses: 'aviator', outfit: '#1f2937', prop: 'scarf', expr: 'swag' } },
+      { id: 8, name: 'Venkatesh', cat: 'HERO', art: { skin: '#d89b6a', hair: 'saltpepper', beard: 'saltbeard', glasses: 'rimless', outfit: '#047857', prop: 'none', expr: 'smile' } },
+      { id: 9, name: 'Nagarjuna', cat: 'HERO', art: { skin: '#daa070', hair: 'sleek', beard: 'goatee', glasses: 'tinted', outfit: '#312e81', prop: 'none', expr: 'charm' } },
+      { id: 10, name: 'Balakrishna', cat: 'HERO', art: { skin: '#c78450', hair: 'classic', beard: 'twirlstache', glasses: 'none', outfit: '#b45309', prop: 'none', expr: 'fierce' } },
+      { id: 11, name: 'Nani', cat: 'HERO', art: { skin: '#d59666', hair: 'curly', beard: 'fullbeard', glasses: 'none', outfit: '#0f766e', prop: 'none', expr: 'smile' } },
+      { id: 12, name: 'Vijay Deverakonda', cat: 'HERO', art: { skin: '#d99c6c', hair: 'longmessy', beard: 'fullbeard', glasses: 'round', outfit: '#111827', prop: 'none', expr: 'swag' } },
+      { id: 13, name: 'Ravi Teja', cat: 'HERO', art: { skin: '#c3804d', hair: 'spiky', beard: 'stubble', glasses: 'aviator', outfit: '#dc2626', prop: 'none', expr: 'grin' } },
+      { id: 14, name: 'Rana Daggubati', cat: 'HERO', art: { skin: '#cf8e5c', hair: 'manbun', beard: 'heavybeard', glasses: 'none', outfit: '#451a03', prop: 'none', expr: 'fierce' } },
+      { id: 15, name: 'Naveen Polishetty', cat: 'HERO', art: { skin: '#dfa374', hair: 'sidepart', beard: 'stubble', glasses: 'none', outfit: '#2563eb', prop: 'none', expr: 'grin' } },
+      { id: 16, name: 'Siddhu Jonnalagadda', cat: 'HERO', art: { skin: '#dda070', hair: 'tillu', beard: 'stubble', glasses: 'tinted', outfit: '#7e22ce', prop: 'none', expr: 'swag' } },
+      { id: 17, name: 'Sharwanand', cat: 'HERO', art: { skin: '#dba072', hair: 'sidepart', beard: 'stubble', glasses: 'none', outfit: '#0369a1', prop: 'none', expr: 'smile' } },
+      { id: 18, name: 'Nithiin', cat: 'HERO', art: { skin: '#e0a578', hair: 'spiky', beard: 'stubble', glasses: 'none', outfit: '#be123c', prop: 'none', expr: 'smile' } },
+      { id: 19, name: 'Ram Pothineni', cat: 'HERO', art: { skin: '#e2a87b', hair: 'swept', beard: 'goatee', glasses: 'none', outfit: '#c2410c', prop: 'none', expr: 'grin' } },
+      { id: 20, name: 'Vishwak Sen', cat: 'HERO', art: { skin: '#cf8f5e', hair: 'curly', beard: 'fullbeard', glasses: 'none', outfit: '#1e293b', prop: 'none', expr: 'swag' } },
+
+      // 15 Heroines
+      { id: 21, name: 'Samantha', cat: 'HEROINE', art: { skin: '#e8b792', hair: 'wavygirl', bindi: true, earrings: 'jhumka', outfit: '#be185d', expr: 'smile' } },
+      { id: 22, name: 'Anushka Shetty', cat: 'HEROINE', art: { skin: '#e3ae86', hair: 'longstraight', bindi: true, earrings: 'gold', outfit: '#991b1b', expr: 'royal' } },
+      { id: 23, name: 'Rashmika Mandanna', cat: 'HEROINE', art: { skin: '#e9ba96', hair: 'braid', bindi: true, earrings: 'jhumka', outfit: '#b45309', expr: 'grin' } },
+      { id: 24, name: 'Sai Pallavi', cat: 'HEROINE', art: { skin: '#df9f74', hair: 'curlygirl', bindi: true, earrings: 'jhumka', outfit: '#047857', expr: 'smile' } },
+      { id: 25, name: 'Pooja Hegde', cat: 'HEROINE', art: { skin: '#e4b089', hair: 'longwavygirl', bindi: false, earrings: 'gold', outfit: '#7e22ce', expr: 'charm' } },
+      { id: 26, name: 'Kajal Aggarwal', cat: 'HEROINE', art: { skin: '#ecc09e', hair: 'longstraight', bindi: true, earrings: 'gold', outfit: '#db2777', expr: 'smile' } },
+      { id: 27, name: 'Tamannaah', cat: 'HEROINE', art: { skin: '#f3cbb0', hair: 'wavygirl', bindi: false, earrings: 'silver', outfit: '#1d4ed8', expr: 'charm' } },
+      { id: 28, name: 'Shruti Haasan', cat: 'HEROINE', art: { skin: '#e7b691', hair: 'darkwavy', bindi: true, earrings: 'silver', outfit: '#111827', expr: 'swag' } },
+      { id: 29, name: 'Keerthy Suresh', cat: 'HEROINE', art: { skin: '#e5b28b', hair: 'retro', bindi: true, earrings: 'jhumka', outfit: '#ca8a04', expr: 'smile' } },
+      { id: 30, name: 'Sreeleela', cat: 'HEROINE', art: { skin: '#ecc09d', hair: 'curlygirl', bindi: true, earrings: 'gold', outfit: '#e11d48', expr: 'grin' } },
+      { id: 31, name: 'Mrunal Thakur', cat: 'HEROINE', art: { skin: '#e2ac84', hair: 'wavygirl', bindi: true, earrings: 'jhumka', outfit: '#9f1239', expr: 'royal' } },
+      { id: 32, name: 'Trisha', cat: 'HEROINE', art: { skin: '#e6b590', hair: 'longstraight', bindi: true, earrings: 'gold', outfit: '#0f766e', expr: 'smile' } },
+      { id: 33, name: 'Nayanthara', cat: 'HEROINE', art: { skin: '#e1aa81', hair: 'sleekgirl', bindi: true, earrings: 'gold', outfit: '#7f1d1d', expr: 'royal' } },
+      { id: 34, name: 'Ileana', cat: 'HEROINE', art: { skin: '#ecc09f', hair: 'wavygirl', bindi: false, earrings: 'silver', outfit: '#0284c7', expr: 'charm' } },
+      { id: 35, name: 'Genelia', cat: 'HEROINE', art: { skin: '#e6b692', hair: 'ponytail', bindi: false, earrings: 'silver', outfit: '#ea580c', expr: 'grin' } },
+
+      // 12 Comedians
+      { id: 36, name: 'Brahmanandam', cat: 'COMEDIAN', art: { skin: '#c48352', hair: 'brahmi', beard: 'clean', glasses: 'none', outfit: '#eab308', prop: 'none', expr: 'shock' } },
+      { id: 37, name: 'Sunil', cat: 'COMEDIAN', art: { skin: '#be7b4a', hair: 'spiky', beard: 'stubble', glasses: 'none', outfit: '#16a34a', prop: 'none', expr: 'grin' } },
+      { id: 38, name: 'Ali', cat: 'COMEDIAN', art: { skin: '#c88756', hair: 'sidepart', beard: 'stache', glasses: 'none', outfit: '#2563eb', prop: 'none', expr: 'grin' } },
+      { id: 39, name: 'Vennela Kishore', cat: 'COMEDIAN', art: { skin: '#cf8f5e', hair: 'curly', beard: 'stubble', glasses: 'geek', outfit: '#0d9488', prop: 'none', expr: 'shock' } },
+      { id: 40, name: 'Priyadarshi', cat: 'COMEDIAN', art: { skin: '#c68554', hair: 'swept', beard: 'fullbeard', glasses: 'none', outfit: '#4f46e5', prop: 'none', expr: 'grin' } },
+      { id: 41, name: 'Rahul Ramakrishna', cat: 'COMEDIAN', art: { skin: '#cb8b5b', hair: 'messy', beard: 'fullbeard', glasses: 'round', outfit: '#334155', prop: 'none', expr: 'smile' } },
+      { id: 42, name: 'Satya', cat: 'COMEDIAN', art: { skin: '#c2804e', hair: 'sidepart', beard: 'stubble', glasses: 'none', outfit: '#d97706', prop: 'none', expr: 'shock' } },
+      { id: 43, name: 'Saptagiri', cat: 'COMEDIAN', art: { skin: '#be7a49', hair: 'curly', beard: 'stache', glasses: 'none', outfit: '#dc2626', prop: 'none', expr: 'grin' } },
+      { id: 44, name: 'MS Narayana', cat: 'COMEDIAN', art: { skin: '#c98958', hair: 'saltpepper', beard: 'stache', glasses: 'classic', outfit: '#65a30d', prop: 'none', expr: 'grin' } },
+      { id: 45, name: 'Dharmavarapu', cat: 'COMEDIAN', art: { skin: '#cc8c5b', hair: 'receding', beard: 'clean', glasses: 'classic', outfit: '#0284c7', prop: 'none', expr: 'smile' } },
+      { id: 46, name: 'Raghu Babu', cat: 'COMEDIAN', art: { skin: '#bf7c4b', hair: 'classic', beard: 'stache', glasses: 'none', outfit: '#9333ea', prop: 'none', expr: 'grin' } },
+      { id: 47, name: 'Viva Harsha', cat: 'COMEDIAN', art: { skin: '#c78756', hair: 'curly', beard: 'fullbeard', glasses: 'round', outfit: '#ea580c', prop: 'none', expr: 'grin' } },
+
+      // 9 Music Directors
+      { id: 48, name: 'MM Keeravani', cat: 'MUSIC', art: { skin: '#c98856', hair: 'saltpepper', beard: 'saltbeard', glasses: 'classic', outfit: '#312e81', prop: 'oscar', expr: 'smile' } },
+      { id: 49, name: 'Devi Sri Prasad', cat: 'MUSIC', art: { skin: '#cf8e5c', hair: 'spiky', beard: 'goatee', glasses: 'tinted', outfit: '#6d28d9', prop: 'guitar', expr: 'grin' } },
+      { id: 50, name: 'Thaman S', cat: 'MUSIC', art: { skin: '#c58452', hair: 'pompadour', beard: 'fullbeard', glasses: 'tinted', outfit: '#4c1d95', prop: 'headphones', expr: 'swag' } },
+      { id: 51, name: 'Mani Sharma', cat: 'MUSIC', art: { skin: '#c88756', hair: 'classic', beard: 'stache', glasses: 'classic', outfit: '#1e3a8a', prop: 'keyboard', expr: 'smile' } },
+      { id: 52, name: 'Mickey J Meyer', cat: 'MUSIC', art: { skin: '#e8b996', hair: 'swept', beard: 'stubble', glasses: 'rimless', outfit: '#3730a3', prop: 'notes', expr: 'smile' } },
+      { id: 53, name: 'Anirudh Ravichander', cat: 'MUSIC', art: { skin: '#d59666', hair: 'spiky', beard: 'fullbeard', glasses: 'tinted', outfit: '#111827', prop: 'headphones', expr: 'swag' } },
+      { id: 54, name: 'Hesham Abdul Wahab', cat: 'MUSIC', art: { skin: '#d89b6b', hair: 'wavy', beard: 'fullbeard', glasses: 'none', outfit: '#5b21b6', prop: 'notes', expr: 'smile' } },
+      { id: 55, name: 'Bheems Ceciroleo', cat: 'MUSIC', art: { skin: '#c17e4c', hair: 'curly', beard: 'fullbeard', glasses: 'tinted', outfit: '#7e22ce', prop: 'notes', expr: 'grin' } },
+      { id: 56, name: 'RP Patnaik', cat: 'MUSIC', art: { skin: '#ca8958', hair: 'sidepart', beard: 'stache', glasses: 'classic', outfit: '#1d4ed8', prop: 'notes', expr: 'smile' } },
+
+      // 10 Villains
+      { id: 57, name: 'Prakash Raj', cat: 'VILLAIN', art: { skin: '#c58350', hair: 'saltpepper', beard: 'saltbeard', glasses: 'round', outfit: '#7f1d1d', prop: 'none', expr: 'smirk' } },
+      { id: 58, name: 'Jagapathi Babu', cat: 'VILLAIN', art: { skin: '#cfa074', hair: 'whitehair', beard: 'whitebeard', glasses: 'none', outfit: '#1f2937', prop: 'none', expr: 'fierce' } },
+      { id: 59, name: 'Sonu Sood', cat: 'VILLAIN', art: { skin: '#d69766', hair: 'swept', beard: 'stubble', glasses: 'none', outfit: '#450a0a', prop: 'none', expr: 'fierce' } },
+      { id: 60, name: 'Gopichand', cat: 'VILLAIN', art: { skin: '#cf8e5c', hair: 'spiky', beard: 'stubble', glasses: 'none', outfit: '#991b1b', prop: 'none', expr: 'fierce' } },
+      { id: 61, name: 'Rao Ramesh', cat: 'VILLAIN', art: { skin: '#c88756', hair: 'saltpepper', beard: 'stache', glasses: 'classic', outfit: '#78350f', prop: 'none', expr: 'smirk' } },
+      { id: 62, name: 'SJ Suryah', cat: 'VILLAIN', art: { skin: '#c2804e', hair: 'spiky', beard: 'stubble', glasses: 'none', outfit: '#b91c1c', prop: 'none', expr: 'fierce' } },
+      { id: 63, name: 'Fahadh Faasil', cat: 'VILLAIN', art: { skin: '#d79868', hair: 'receding', beard: 'fullbeard', glasses: 'aviator', outfit: '#1e293b', prop: 'none', expr: 'smirk' } },
+      { id: 64, name: 'Bobby Deol', cat: 'VILLAIN', art: { skin: '#dfb086', hair: 'longwavy', beard: 'heavybeard', glasses: 'none', outfit: '#3f3f46', prop: 'none', expr: 'fierce' } },
+      { id: 65, name: 'Kota Srinivasa Rao', cat: 'VILLAIN', art: { skin: '#c68553', hair: 'whitehair', beard: 'stache', glasses: 'classic', outfit: '#7c2d12', prop: 'tilak', expr: 'smirk' } },
+      { id: 66, name: 'Sayaji Shinde', cat: 'VILLAIN', art: { skin: '#be7b4a', hair: 'receding', beard: 'stache', glasses: 'none', outfit: '#881337', prop: 'none', expr: 'fierce' } },
+
+      // 9 Character Artists
+      { id: 67, name: 'Rajendra Prasad', cat: 'CHARACTER', art: { skin: '#cd8d5c', hair: 'saltpepper', beard: 'stache', glasses: 'classic', outfit: '#0369a1', prop: 'none', expr: 'smile' } },
+      { id: 68, name: 'Murali Sharma', cat: 'CHARACTER', art: { skin: '#d39463', hair: 'saltpepper', beard: 'saltbeard', glasses: 'none', outfit: '#1e40af', prop: 'none', expr: 'smirk' } },
+      { id: 69, name: 'Nasser', cat: 'CHARACTER', art: { skin: '#c3814f', hair: 'whitehair', beard: 'whitebeard', glasses: 'none', outfit: '#4338ca', prop: 'none', expr: 'fierce' } },
+      { id: 70, name: 'Tanikella Bharani', cat: 'CHARACTER', art: { skin: '#c78654', hair: 'saltpepper', beard: 'saltbeard', glasses: 'classic', outfit: '#0f766e', prop: 'tilak', expr: 'smile' } },
+      { id: 71, name: 'Rohini', cat: 'CHARACTER', art: { skin: '#d7996a', hair: 'bun', bindi: true, earrings: 'gold', outfit: '#0284c7', expr: 'smile' } },
+      { id: 72, name: 'Ramya Krishnan', cat: 'CHARACTER', art: { skin: '#d49464', hair: 'royalbun', bindi: true, earrings: 'gold', outfit: '#991b1b', expr: 'royal' } },
+      { id: 73, name: 'Nadhiya', cat: 'CHARACTER', art: { skin: '#dfb186', hair: 'wavygirl', bindi: true, earrings: 'gold', outfit: '#0369a1', expr: 'royal' } },
+      { id: 74, name: 'Subbaraju', cat: 'CHARACTER', art: { skin: '#cb8b5b', hair: 'swept', beard: 'stubble', glasses: 'none', outfit: '#1d4ed8', expr: 'swag' } },
+      { id: 75, name: 'Brahmaji', cat: 'CHARACTER', art: { skin: '#c68553', hair: 'sidepart', beard: 'stache', glasses: 'none', outfit: '#0e7490', prop: 'none', expr: 'grin' } }
+    ];
+
+    // =========================================================================
+    // 2. BESPOKE SVG PORTRAIT GENERATOR FOR ALL 75 TFI CELEBRITIES
+    // =========================================================================
+    function generatePortraitSVG(card) {
+      const a = card.art || {};
+      const skin = a.skin || '#d59666';
+      const isFemale = card.cat === 'HEROINE' || card.id === 71 || card.id === 72 || card.id === 73;
+      const outfit = a.outfit || '#1e293b';
+
+      // Hair back layer (for long hair / heroines)
+      let hairBack = '';
+      if (isFemale) {
+        if (a.hair === 'curlygirl') {
+          hairBack = `
+            <circle cx="28" cy="52" r="18" fill="#18121e"/>
+            <circle cx="72" cy="52" r="18" fill="#18121e"/>
+            <circle cx="24" cy="70" r="16" fill="#18121e"/>
+            <circle cx="76" cy="70" r="16" fill="#18121e"/>
+            <path d="M22 44 Q50 18 78 44 L82 88 L18 88 Z" fill="#18121e"/>
+          `;
+        } else if (a.hair === 'bun' || a.hair === 'royalbun') {
+          hairBack = `
+            <circle cx="50" cy="22" r="13" fill="#1e1b24"/>
+            ${a.hair === 'royalbun' ? '<path d="M36 25 Q50 12 64 25" stroke="#fbbf24" stroke-width="2.5" fill="none"/>' : ''}
+            <path d="M26 46 Q50 20 74 46 L74 68 L26 68 Z" fill="#1e1b24"/>
+          `;
+        } else if (a.hair === 'braid') {
+          hairBack = `
+            <path d="M25 46 Q50 18 75 46 L76 88 L24 88 Z" fill="#16111c"/>
+            <path d="M72 65 Q78 78 72 94" stroke="#16111c" stroke-width="8" stroke-linecap="round" fill="none"/>
+            <circle cx="72" cy="94" r="3" fill="#fbbf24"/>
+          `;
+        } else {
+          hairBack = `<path d="M22 48 Q50 18 78 48 L82 92 L18 92 Z" fill="#18121e"/>`;
+        }
+      } else if (a.hair === 'longwavy' || a.hair === 'longmessy') {
+        hairBack = `<path d="M24 44 Q50 18 76 44 L79 82 L21 82 Z" fill="#18121e"/>`;
+      } else if (a.hair === 'manbun') {
+        hairBack = `<circle cx="50" cy="18" r="9" fill="#18121e"/>`;
+      }
+
+      // Shoulders & Outfit
+      const shoulders = isFemale
+        ? `<path d="M16 98 C20 78, 35 74, 50 74 C65 74, 80 78, 84 98 Z" fill="${outfit}"/>
+           <path d="M36 74 L50 88 L64 74" fill="none" stroke="#fbbf24" stroke-width="2"/>`
+        : `<path d="M12 98 C16 76, 34 73, 50 73 C66 73, 84 76, 88 98 Z" fill="${outfit}"/>
+           <path d="M38 73 L50 86 L62 73" fill="rgba(0,0,0,0.28)"/>`;
+
+      // Scarf / Crown / Musical props
+      let propsLayer = '';
+      if (a.prop === 'scarf') {
+        propsLayer = `<path d="M26 74 Q50 84 74 74 L70 86 Q50 93 30 86 Z" fill="#dc2626"/>
+                      <path d="M30 78 Q50 86 70 78" stroke="#fef08a" stroke-width="1.5" stroke-dasharray="3 3" fill="none"/>`;
+      } else if (a.prop === 'crown') {
+        propsLayer = `<path d="M33 26 L38 15 L45 22 L50 13 L55 22 L62 15 L67 26 Z" fill="#f59e0b" stroke="#fef08a" stroke-width="1"/>`;
+      } else if (a.prop === 'headphones') {
+        propsLayer = `<path d="M24 48 C24 22, 76 22, 76 48" stroke="#e2e8f0" stroke-width="4" fill="none"/>
+                      <rect x="19" y="42" width="7" height="15" rx="3.5" fill="#a855f7" stroke="#fff" stroke-width="1"/>
+                      <rect x="74" y="42" width="7" height="15" rx="3.5" fill="#a855f7" stroke="#fff" stroke-width="1"/>`;
+      } else if (a.prop === 'guitar') {
+        propsLayer = `<path d="M68 96 L86 64" stroke="#f59e0b" stroke-width="4" stroke-linecap="round"/>
+                      <circle cx="87" cy="62" r="4" fill="#fbbf24"/>`;
+      } else if (a.prop === 'oscar') {
+        propsLayer = `<ellipse cx="82" cy="78" rx="4" ry="9" fill="#fbbf24"/>
+                      <circle cx="82" cy="66" r="3.5" fill="#fde047"/>
+                      <rect x="77" y="87" width="10" height="4" rx="1" fill="#78350f"/>`;
+      } else if (a.prop === 'notes') {
+        propsLayer = `<text x="74" y="34" font-size="13" fill="#fde047">♪</text>
+                      <text x="16" y="38" font-size="11" fill="#c084fc">♫</text>`;
+      }
+
+      // Neck & Face
+      const head = `
+        <rect x="43" y="62" width="14" height="16" rx="5" fill="${skin}"/>
+        <ellipse cx="29" cy="50" rx="3.5" ry="5.5" fill="${skin}"/>
+        <ellipse cx="71" cy="50" rx="3.5" ry="5.5" fill="${skin}"/>
+        <path d="M30 40 C30 24, 70 24, 70 40 C70 58, 62 68, 50 68 C38 68, 30 58, 30 40 Z" fill="${skin}"/>
+      `;
+
+      // Earrings for heroines
+      let earrings = '';
+      if (isFemale && a.earrings) {
+        const eColor = a.earrings === 'silver' ? '#e2e8f0' : '#fbbf24';
+        earrings = a.earrings === 'jhumka'
+          ? `<circle cx="28" cy="56" r="2.2" fill="${eColor}"/><path d="M25 62 L31 62 L28 57 Z" fill="${eColor}"/>
+             <circle cx="72" cy="56" r="2.2" fill="${eColor}"/><path d="M69 62 L75 62 L72 57 Z" fill="${eColor}"/>`
+          : `<circle cx="28" cy="56" r="2.5" fill="${eColor}"/><circle cx="72" cy="56" r="2.5" fill="${eColor}"/>`;
+      }
+
+      // Front Hair Styles
+      const hairColor =
+        a.hair === 'whitehair' ? '#e2e8f0' :
+        a.hair === 'saltpepper' ? '#475569' : '#18121e';
+
+      let hairFront = '';
+      if (isFemale) {
+        hairFront = `<path d="M28 43 C30 24, 70 24, 72 43 C65 32, 54 31, 50 36 C44 31, 34 33, 28 43 Z" fill="#18121e"/>`;
+      } else {
+        switch (a.hair) {
+          case 'mega':
+            hairFront = `<path d="M27 42 C25 22, 46 16, 56 22 C68 18, 75 28, 72 42 C66 31, 34 31, 27 42 Z" fill="#18121e"/>`;
+            break;
+          case 'pushpa':
+            hairFront = `<path d="M26 44 C24 23, 44 17, 55 24 C67 19, 76 29, 73 44 C64 33, 48 35, 42 40 C36 33, 30 36, 26 44 Z" fill="#18121e"/>`;
+            break;
+          case 'tillu':
+            hairFront = `<path d="M28 41 C28 19, 64 14, 72 34 C66 28, 42 28, 28 41 Z" fill="#18121e"/>`;
+            break;
+          case 'spiky':
+          case 'pompadour':
+            hairFront = `<path d="M28 41 L32 25 L41 29 L50 20 L59 29 L68 25 L72 41 C63 32, 37 32, 28 41 Z" fill="${hairColor}"/>`;
+            break;
+          case 'brahmi':
+            hairFront = `<path d="M28 43 C29 27, 45 25, 50 31 C55 25, 71 27, 72 43 C64 34, 36 34, 28 43 Z" fill="#18121e"/>`;
+            break;
+          case 'receding':
+            hairFront = `<path d="M28 44 C28 32, 34 28, 37 34 L33 44 Z M72 44 C72 32, 66 28, 63 34 L67 44 Z" fill="${hairColor}"/>`;
+            break;
+          default:
+            hairFront = `<path d="M28 42 C28 23, 72 23, 72 42 C63 32, 37 32, 28 42 Z" fill="${hairColor}"/>`;
+        }
+      }
+
+      // Eyebrows & Eyes & Bindi/Tilak
+      const bindiOrTilak = a.bindi
+        ? `<circle cx="50" cy="40" r="1.8" fill="#dc2626"/>`
+        : a.prop === 'tilak'
+        ? `<rect x="48.8" y="34" width="2.4" height="7" rx="1" fill="#ef4444"/>`
+        : '';
+
+      const eyes = `
+        <path d="M36 42 Q41 39.5 45 42" stroke="#18121e" stroke-width="2" stroke-linecap="round" fill="none"/>
+        <path d="M55 42 Q59 39.5 64 42" stroke="#18121e" stroke-width="2" stroke-linecap="round" fill="none"/>
+        <circle cx="41" cy="46" r="2.3" fill="#18121e"/>
+        <circle cx="59" cy="46" r="2.3" fill="#18121e"/>
+        <circle cx="41.7" cy="45.3" r="0.7" fill="#ffffff"/>
+        <circle cx="59.7" cy="45.3" r="0.7" fill="#ffffff"/>
+      `;
+
+      // Glasses
+      let glasses = '';
+      if (a.glasses === 'aviator') {
+        glasses = `
+          <path d="M33 43 H47 L45 51 Q40 53 34 50 Z" fill="rgba(15,23,42,0.85)" stroke="#fbbf24" stroke-width="1.4"/>
+          <path d="M53 43 H67 L66 50 Q60 53 55 51 Z" fill="rgba(15,23,42,0.85)" stroke="#fbbf24" stroke-width="1.4"/>
+          <line x1="47" y1="44" x2="53" y2="44" stroke="#fbbf24" stroke-width="1.5"/>
+        `;
+      } else if (a.glasses === 'tinted') {
+        glasses = `
+          <rect x="33" y="42" width="14" height="8" rx="2.5" fill="rgba(88,28,135,0.8)" stroke="#f59e0b" stroke-width="1.3"/>
+          <rect x="53" y="42" width="14" height="8" rx="2.5" fill="rgba(88,28,135,0.8)" stroke="#f59e0b" stroke-width="1.3"/>
+          <line x1="47" y1="45" x2="53" y2="45" stroke="#f59e0b" stroke-width="1.4"/>
+        `;
+      } else if (a.glasses === 'round' || a.glasses === 'classic' || a.glasses === 'geek' || a.glasses === 'rimless') {
+        const strokeCol = a.glasses === 'geek' ? '#111827' : '#e2e8f0';
+        glasses = `
+          <circle cx="41" cy="46" r="6" fill="rgba(255,255,255,0.12)" stroke="${strokeCol}" stroke-width="1.4"/>
+          <circle cx="59" cy="46" r="6" fill="rgba(255,255,255,0.12)" stroke="${strokeCol}" stroke-width="1.4"/>
+          <line x1="47" y1="46" x2="53" y2="46" stroke="${strokeCol}" stroke-width="1.4"/>
+        `;
+      }
+
+      // Beard & Mustache
+      const beardColor =
+        a.beard === 'whitebeard' ? '#e2e8f0' :
+        a.beard === 'saltbeard' ? '#475569' : '#18121e';
+
+      let facialHair = '';
+      if (!isFemale) {
+        if (a.beard === 'fullbeard' || a.beard === 'heavybeard' || a.beard === 'saltbeard' || a.beard === 'whitebeard' || a.beard === 'rugged') {
+          facialHair = `
+            <path d="M31 49 C31 64, 41 69, 50 69 C59 69, 69 64, 69 49 C66 56, 59 60, 50 60 C41 60, 34 56, 31 49 Z" fill="${beardColor}" opacity="0.92"/>
+            <path d="M42 56 Q50 53 58 56" stroke="${beardColor}" stroke-width="2.6" stroke-linecap="round" fill="none"/>
+          `;
+        } else if (a.beard === 'stache' || a.beard === 'twirlstache') {
+          facialHair = a.beard === 'twirlstache'
+            ? `<path d="M39 55 Q45 53 50 56 Q55 53 61 55 Q64 52 63 50" stroke="#18121e" stroke-width="2.5" stroke-linecap="round" fill="none"/>`
+            : `<path d="M41 56 Q50 53 59 56" stroke="#18121e" stroke-width="2.8" stroke-linecap="round" fill="none"/>`;
+        } else if (a.beard === 'goatee') {
+          facialHair = `
+            <path d="M43 56 Q50 53 57 56" stroke="#18121e" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+            <path d="M46 62 L54 62 L50 68 Z" fill="#18121e"/>
+          `;
+        } else if (a.beard === 'stubble') {
+          facialHair = `<path d="M33 52 C35 64, 65 64, 67 52" fill="rgba(24,18,30,0.22)"/>`;
+        }
+      }
+
+      // Mouth / Expression
+      let mouth = '';
+      if (a.expr === 'shock') {
+        mouth = `<ellipse cx="50" cy="60" rx="4" ry="4.5" fill="#7f1d1d" stroke="#18121e" stroke-width="1.2"/>`;
+      } else if (a.expr === 'grin' || a.expr === 'smile') {
+        mouth = `<path d="M43 59 Q50 65 57 59 Z" fill="#ffffff" stroke="#7f1d1d" stroke-width="1"/>`;
+      } else if (a.expr === 'fierce') {
+        mouth = `<path d="M44 61 Q50 58 56 61" stroke="#450a0a" stroke-width="2" stroke-linecap="round" fill="none"/>`;
+      } else {
+        mouth = `<path d="M44 59 Q50 63 56 59" stroke="${isFemale ? '#be123c' : '#7f1d1d'}" stroke-width="2" stroke-linecap="round" fill="none"/>`;
+      }
+
+      return `
+        <svg viewBox="0 0 100 100" class="w-full h-full object-cover" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="spot_${card.id}" cx="50%" cy="35%" r="65%">
+              <stop offset="0%" stop-color="rgba(255,255,255,0.26)"/>
+              <stop offset="100%" stop-color="rgba(0,0,0,0.45)"/>
+            </radialGradient>
+          </defs>
+          <rect width="100" height="100" fill="url(#spot_${card.id})"/>
+          <circle cx="50" cy="48" r="38" fill="none" stroke="rgba(251,191,36,0.25)" stroke-width="1.5" stroke-dasharray="4 3"/>
+          ${hairBack}
+          ${shoulders}
+          ${propsLayer}
+          ${head}
+          ${earrings}
+          ${hairFront}
+          ${bindiOrTilak}
+          ${eyes}
+          ${glasses}
+          ${facialHair}
+          ${mouth}
+        </svg>
+      `;
+    }
+
+    // =========================================================================
+    // 3. TELUGU FILMOGRAPHY DATABASE, HELPERS & GAME STATE
+    // =========================================================================
+    const TFI_FILMOGRAPHY = {
+      'Chiranjeevi': ['Indra', 'Tagore', 'Shankar Dada MBBS', 'Khaidi No. 150', 'Sye Raa Narasimha Reddy', 'Waltair Veerayya', 'Bholaa Shankar', 'Gharana Mogudu', 'Gang Leader', 'Stalin', 'Acharya'],
+      'Mahesh Babu': ['Pokiri', 'Dookudu', 'Khaleja', 'Srimanthudu', 'Bharat Ane Nenu', 'Maharshi', 'Sarileru Neekevvaru', 'Sarkaru Vaari Paata', 'Guntur Kaaram', 'Okkadu', 'Athadu', 'Businessman', 'Seethamma Vakitlo Sirimalle Chettu'],
+      'Prabhas': ['Baahubali: The Beginning', 'Baahubali 2: The Conclusion', 'Mirchi', 'Chatrapathi', 'Darling', 'Mr. Perfect', 'Salaar', 'Kalki 2898 AD', 'Saaho', 'Billa', 'Varsham'],
+      'Allu Arjun': ['Pushpa: The Rise', 'Pushpa 2: The Rule', 'Ala Vaikunthapurramuloo', 'Race Gurram', 'Arya', 'Arya 2', 'Julayi', 'S/O Satyamurthy', 'DJ', 'Bunny', 'Desamuduru'],
+      'Jr NTR': ['RRR', 'Temper', 'Nannaku Prematho', 'Janatha Garage', 'Aravinda Sametha', 'Devara', 'Simhadri', 'Yamadonga', 'Adhurs', 'Brindavanam', 'Baadshah', 'Student No. 1'],
+      'Ram Charan': ['RRR', 'Rangasthalam', 'Magadheera', 'Dhruva', 'Bruce Lee', 'Game Changer', 'Vinaya Vidheya Rama', 'Yevadu', 'Nayak', 'Chirutha'],
+      'Pawan Kalyan': ['Gabbar Singh', 'Attarintiki Daredi', 'Jalsa', 'Kushi', 'Tholi Prema', 'Bheemla Nayak', 'Bro', 'Vakeel Saab', 'Badri', 'Cameraman Gangatho Rambabu'],
+      'Venkatesh': ['F2', 'F3', 'Drushyam', 'Drushyam 2', 'Seethamma Vakitlo Sirimalle Chettu', 'Guru', 'Sankranthiki Vasthunam', 'Malleeswari', 'Nuvvu Naaku Nachav', 'Lakshmi', 'Dharma Chakram'],
+      'Nagarjuna': ['Soggade Chinni Nayana', 'Manam', 'Bangarraju', 'Ninne Pelladatha', 'Shiva', 'Mass', 'Don', 'Hello Brother', 'Oopiri', 'Annapurna'],
+      'Balakrishna': ['Akhanda', 'Bhagavanth Kesari', 'Veera Simha Reddy', 'Legend', 'Simha', 'Narasimha Naidu', 'Samarasimha Reddy', 'Daaku Maharaaj', 'Gautamiputra Satakarni'],
+      'Nani': ['Jersey', 'Hi Nanna', 'Dasara', 'Eega', 'Bhale Bhale Magadivoy', 'Nenu Local', 'MCA', 'Shyam Singha Roy', 'Saripodhaa Sanivaaram', 'Ashta Chamma'],
+      'Vijay Deverakonda': ['Arjun Reddy', 'Geetha Govindam', 'Taxiwaala', 'Pelli Choopulu', 'Dear Comrade', 'Kushi', 'Family Star'],
+      'Ravi Teja': ['Vikramarkudu', 'Kick', 'Mirapakay', 'Dhamaka', 'Krack', 'Balupu', 'Idiot', 'Don Seenu', 'Amma Nanna O Tamila Ammayi'],
+      'Rana Daggubati': ['Baahubali: The Beginning', 'Baahubali 2: The Conclusion', 'Leader', 'Ghazi', 'Bheemla Nayak', 'Krishnam Vande Jagadgurum', 'Nene Raju Nene Mantri'],
+      'Naveen Polishetty': ['Jathi Ratnalu', 'Miss Shetty Mr Polishetty', 'Agent Sai Srinivasa Athreya'],
+      'Siddhu Jonnalagadda': ['DJ Tillu', 'Tillu Square', 'Krishna and His Leela', 'Maa Vintha Gadha Vinuma'],
+      'Sharwanand': ['Mahanubhavudu', 'Sreekaram', 'Padi Padi Leche Manasu', 'Prasthaanam', 'Oke Oka Jeevitham', 'Sathamanam Bhavati'],
+      'Nithiin': ['Ishq', 'Gunde Jaari Gallanthayyinde', 'Bheeshma', 'A Aa', 'Jayam', 'Heart Attack'],
+      'Ram Pothineni': ['iSmart Shankar', 'Ready', 'Kandireega', 'Nenu Sailaja', 'The Warriorr', 'Skanda'],
+      'Vishwak Sen': ['Ee Nagaraniki Emaindi', 'Falaknuma Das', 'HIT', 'Ashoka Vanamlo Arjuna Kalyanam', 'Gangs of Kshatriya'],
+      'Samantha': ['Eega', 'Ye Maaya Chesave', 'Rangasthalam', 'Mahanati', 'Oh! Baby', 'Majili', 'Dookudu', 'Attarintiki Daredi', 'Yashoda'],
+      'Anushka Shetty': ['Baahubali: The Beginning', 'Baahubali 2: The Conclusion', 'Arundhati', 'Rudhramadevi', 'Mirchi', 'Vedam', 'Bhaagamathie', 'Size Zero'],
+      'Rashmika Mandanna': ['Pushpa: The Rise', 'Pushpa 2: The Rule', 'Geetha Govindam', 'Dear Comrade', 'Sarileru Neekevvaru', 'Bheeshma', 'Chalo'],
+      'Sai Pallavi': ['Fidaa', 'Love Story', 'Shyam Singha Roy', 'Virata Parvam', 'MCA'],
+      'Pooja Hegde': ['Ala Vaikunthapurramuloo', 'DJ', 'Aravinda Sametha', 'Most Eligible Bachelor', 'Radhe Shyam', 'Oka Laila Kosam'],
+      'Kajal Aggarwal': ['Magadheera', 'Darling', 'Mr. Perfect', 'Baadshah', 'Temper', 'Arya 2', 'Khaidi No. 150', 'Bhagavanth Kesari'],
+      'Tamannaah': ['Baahubali: The Beginning', 'Baahubali 2: The Conclusion', 'F2', 'F3', 'Happy Days', '100% Love', 'Racha', 'Oosaravelli'],
+      'Shruti Haasan': ['Gabbar Singh', 'Balupu', 'Race Gurram', 'Srimanthudu', 'Krack', 'Veera Simha Reddy', 'Waltair Veerayya', 'Salaar'],
+      'Keerthy Suresh': ['Mahanati', 'Dasara', 'Nenu Local', 'Miss India', 'Sarkaru Vaari Paata', 'Bholaa Shankar'],
+      'Sreeleela': ['Dhamaka', 'Bhagavanth Kesari', 'Guntur Kaaram', 'Skanda', 'Pelli SandaD'],
+      'Mrunal Thakur': ['Sita Ramam', 'Hi Nanna', 'The Family Star'],
+      'Trisha': ['Varsham', 'Nuvvostanante Nenoddantana', 'Athadu', 'Pournami', 'Bodyguard', 'Vishwaksen'],
+      'Nayanthara': ['Sri Rama Rajyam', 'Simha', 'Ghajini', 'Tulasi', 'God Father', 'Babu Bangaram'],
+      'Ileana': ['Pokiri', 'Jalsa', 'Kick', 'Julayi', 'Devadasu', 'Khaleja'],
+      'Genelia': ['Bommarillu', 'Happy', 'Ready', 'Dhee', 'Orange', 'Satyam'],
+      'Brahmanandam': ['Dookudu', 'Race Gurram', 'Khaleja', 'Adhurs', 'Baadshah', 'Kick', 'Ready', 'Ala Vaikunthapurramuloo', 'Jathi Ratnalu', 'Manmadhudu', 'Venky'],
+      'Sunil': ['Maryada Ramanna', 'Poola Rangadu', 'Andala Rakshasi', 'Krishnashtami', 'Pushpa: The Rise', 'Pushpa 2: The Rule', 'Color Photo'],
+      'Ali': ['Pokiri', 'Jalsa', 'Gabbar Singh', 'Kick', 'Khaleja', 'Cameraman Gangatho Rambabu', 'Athadu', 'Super'],
+      'Vennela Kishore': ['Dookudu', 'Jathi Ratnalu', 'Bhale Bhale Magadivoy', 'Ee Nagaraniki Emaindi', 'Bheeshma', 'F2', 'Tillu Square', 'Sankranthiki Vasthunam'],
+      'Priyadarshi': ['Pelli Choopulu', 'Jathi Ratnalu', 'Mallesham', 'Balagam', 'Om Bheem Bush', 'Court'],
+      'Rahul Ramakrishna': ['Arjun Reddy', 'Ee Nagaraniki Emaindi', 'Jathi Ratnalu', 'Swathi Muthyam', 'Netrikann'],
+      'Satya': ['Mathu Vadalara', 'Jathi Ratnalu', 'Swathi Muthyam', 'Tillu Square', 'Salaar', 'DJ Tillu', 'Guntur Kaaram'],
+      'Saptagiri': ['Express Raja', 'Venkatadri Express', 'Katamarayudu', 'Saptagiri Express'],
+      'MS Narayana': ['Dhee', 'Ready', 'King', 'Badshah', 'Dubsmash', 'Aha Naa Pellanta'],
+      'Dharmavarapu': ['Nuvvu Naaku Nachav', 'Manmadhudu', 'Aha Naa Pellanta', 'Pellam Oorelithe'],
+      'Raghu Babu': ['Dhee', 'Ready', 'Kick', 'Mirapakay', 'Race Gurram', 'Venky'],
+      'Viva Harsha': ['Color Photo', 'Ee Nagaraniki Emaindi', 'Sundaraniki'],
+      'MM Keeravani': ['RRR', 'Baahubali: The Beginning', 'Baahubali 2: The Conclusion', 'Magadheera', 'Eega', 'Chatrapathi', 'Yamadonga', 'Student No. 1', 'Sye'],
+      'Devi Sri Prasad': ['Pushpa: The Rise', 'Pushpa 2: The Rule', 'Rangasthalam', 'Arya', 'Arya 2', 'Gabbar Singh', 'Attarintiki Daredi', 'Jalsa', 'Waltair Veerayya', 'Kushi'],
+      'Thaman S': ['Ala Vaikunthapurramuloo', 'Dookudu', 'Race Gurram', 'Bheemla Nayak', 'Akhanda', 'Guntur Kaaram', 'Mirapakay', 'Sarrainodu', 'Daaku Maharaaj'],
+      'Mani Sharma': ['Pokiri', 'Khaleja', 'Okkadu', 'Athadu', 'Kushi', 'Indra', 'Tagore', 'Chirutha', 'iSmart Shankar'],
+      'Mickey J Meyer': ['Happy Days', 'Leader', 'Mahanati', 'Fidaa', 'Kotha Bangaru Lokam', 'Seethamma Vakitlo Sirimalle Chettu'],
+      'Anirudh Ravichander': ['Jersey', 'Gang Leader', 'Agnyaathavaasi', 'Devara'],
+      'Hesham Abdul Wahab': ['Kushi', 'Hi Nanna'],
+      'Bheems Ceciroleo': ['Dhamaka', 'Tillu Square', 'Balagam', 'Mad', 'Mathu Vadalara 2'],
+      'RP Patnaik': ['Nuvvu Nenu', 'Santosham', 'Jayam', 'Manasantha Nuvve'],
+      'Prakash Raj': ['Okkadu', 'Bommarillu', 'Dookudu', 'Seethamma Vakitlo Sirimalle Chettu', 'Mirchi', 'Singham', 'Pokiri', 'Guntur Kaaram', 'KGF'],
+      'Jagapathi Babu': ['Legend', 'Srimanthudu', 'Rangasthalam', 'Aravinda Sametha', 'Salaar', 'Pushpa 2: The Rule', 'Guntur Kaaram', 'Antahpuram'],
+      'Sonu Sood': ['Arundhati', 'Dookudu', 'Julayi', 'Ashok', 'Ek Niranjan'],
+      'Gopichand': ['Yagnam', 'Ranam', 'Lakshyam', 'Loukyam', 'Bhimaa', 'Gautam Nanda'],
+      'Rao Ramesh': ['Athadu', 'Kotha Bangaru Lokam', 'Srimanthudu', 'Ala Vaikunthapurramuloo', 'DJ', 'Tillu Square'],
+      'SJ Suryah': ['Spyder', 'Saripodhaa Sanivaaram', 'Game Changer', 'Nani'],
+      'Fahadh Faasil': ['Pushpa: The Rise', 'Pushpa 2: The Rule'],
+      'Bobby Deol': ['Daaku Maharaaj', 'Hari Hara Veera Mallu'],
+      'Kota Srinivasa Rao': ['Aha Naa Pellanta', 'Prithvi', 'Sarkar', 'Shatruvu', 'Ganesh', 'Attarintiki Daredi'],
+      'Sayaji Shinde': ['Pokiri', 'Tagore', 'Singham', 'Arundhati', 'Kick'],
+      'Rajendra Prasad': ['Aha Naa Pellanta', 'Ladies Tailor', 'April 1 Vidudhala', 'Julayi', 'Ala Vaikunthapurramuloo', 'F2', 'F3', 'Mahanati'],
+      'Murali Sharma': ['Ala Vaikunthapurramuloo', 'DJ Tillu', 'Sarileru Neekevvaru', 'Athadu', 'Maharshi'],
+      'Nasser': ['Baahubali: The Beginning', 'Baahubali 2: The Conclusion', 'Mirchi', 'Mahanati', 'Ghazi', 'Rangasthalam', 'KGF'],
+      'Tanikella Bharani': ['Siva', 'Mithunam', 'Samara Simha Reddy', 'Manmadhudu', 'Nuvvu Naaku Nachav', 'Godavari'],
+      'Rohini': ['Ala Vaikunthapurramuloo', 'Writer Padmabhushan', '35 Chinna Katha Kaadu'],
+      'Ramya Krishnan': ['Baahubali: The Beginning', 'Baahubali 2: The Conclusion', 'Narasimha', 'Soggade Chinni Nayana', 'Bangarraju', 'Hello Brother'],
+      'Nadhiya': ['Mirchi', 'Attarintiki Daredi', 'Drushyam', 'A Aa', 'Neethone Dance'],
+      'Subbaraju': ['Pokiri', 'Leader', 'Mirchi', 'Baahubali: The Beginning', 'Bheemla Nayak', 'Ala Vaikunthapurramuloo'],
+      'Brahmaji': ['Pokiri', 'Athadu', 'Khaleja', 'Ala Vaikunthapurramuloo', 'Jathi Ratnalu', 'Tillu Square', 'Dookudu']
+    };
+
+    const MOVIE_ALIASES = {
+      'bahubali': 'Baahubali: The Beginning',
+      'baahubali': 'Baahubali: The Beginning',
+      'baahubali 1': 'Baahubali: The Beginning',
+      'bahubali 2': 'Baahubali 2: The Conclusion',
+      'baahubali 2': 'Baahubali 2: The Conclusion',
+      'pushpa': 'Pushpa: The Rise',
+      'pushpa 1': 'Pushpa: The Rise',
+      'pushpa 2': 'Pushpa 2: The Rule',
+      'rrr': 'RRR',
+      'svsc': 'Seethamma Vakitlo Sirimalle Chettu',
+      'avpl': 'Ala Vaikunthapurramuloo',
+      'ala vaikuntapuramlo': 'Ala Vaikunthapurramuloo',
+      'ala vaikunthapurramuloo': 'Ala Vaikunthapurramuloo',
+      'dj tillu': 'DJ Tillu',
+      'tillu 2': 'Tillu Square',
+      'f 2': 'F2',
+      'f 3': 'F3'
+    };
+
+    const state = {
+      screen: 'LOBBY', // 'LOBBY' | 'PASS_DEVICE' | 'PLAYING' | 'VERIFY_MOVIE' | 'GAME_OVER'
+      mode: 'BOTS', // 'BOTS' | 'PASS_PLAY'
+      noRepeatMovies: true,
+      showHints: true,
+      players: [],
+      drawPile: [],
+      playPile: [],
+      usedMovies: [],
+      currentPlayerIdx: 0,
+      selectedCardId: null,
+      movieInput: '',
+      hasDrawnThisTurn: false,
+      lastDrawnCardId: null,
+      pendingPlay: null,
+      winner: null,
+      actionLog: [],
+      deckFilter: 'ALL'
+    };
+
+    let lobbyMode = 'BOTS';
+    let botCount = 2;
+    let passPlayerNames = ['Player 1', 'Player 2', 'Player 3'];
+    let lobbyNoRepeat = true;
+    let lobbyShowHints = true;
+
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function addLog(text) {
+      const now = new Date();
+      const time = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      state.actionLog.unshift({ time, text });
+      if (state.actionLog.length > 30) state.actionLog.pop();
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+      const palette = {
+        success: 'bg-emerald-950/95 border-emerald-400 text-emerald-100',
+        warning: 'bg-amber-950/95 border-amber-400 text-amber-100',
+        danger: 'bg-rose-950/95 border-rose-400 text-rose-100',
+        info: 'bg-indigo-950/95 border-indigo-400 text-indigo-100'
+      };
+      const toast = document.createElement('div');
+      toast.className = `body-copy px-4 py-3 rounded-xl border text-xs sm:text-sm font-semibold shadow-2xl max-w-sm pointer-events-auto animate-pop-in ${palette[type] || palette.info}`;
+      toast.innerHTML = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 250);
+      }, 3200);
+    }
+
+    function normalizeTitle(str) {
+      return String(str || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function resolveCanonicalTitle(inputTitle) {
+      const norm = normalizeTitle(inputTitle);
+      if (MOVIE_ALIASES[norm]) return MOVIE_ALIASES[norm];
+      const allMovies = new Set();
+      Object.values(TFI_FILMOGRAPHY).forEach(list => list.forEach(m => allMovies.add(m)));
+      for (const movie of allMovies) {
+        if (normalizeTitle(movie) === norm) return movie;
+      }
+      return inputTitle.trim();
+    }
+
+    function getSharedMovies(personA, personB) {
+      const nameA = cleanCardName(personA);
+      const nameB = cleanCardName(personB);
+      const listA = TFI_FILMOGRAPHY[nameA] || [];
+      const listB = TFI_FILMOGRAPHY[nameB] || [];
+      const setB = new Set(listB.map(m => normalizeTitle(m)));
+      return listA.filter(m => setB.has(normalizeTitle(m)));
+    }
+
+    function verifyMovieConnection(personA, personB, enteredMovie) {
+      const nameA = cleanCardName(personA);
+      const nameB = cleanCardName(personB);
+      const canonical = resolveCanonicalTitle(enteredMovie);
+      const targetNorm = normalizeTitle(canonical);
+      const rawNorm = normalizeTitle(enteredMovie);
+
+      const listA = (TFI_FILMOGRAPHY[nameA] || []).map(m => ({ orig: m, norm: normalizeTitle(m) }));
+      const listB = (TFI_FILMOGRAPHY[nameB] || []).map(m => ({ orig: m, norm: normalizeTitle(m) }));
+
+      const matchA = listA.find(m => m.norm === targetNorm || m.norm === rawNorm);
+      const matchB = listB.find(m => m.norm === targetNorm || m.norm === rawNorm);
+
+      if (matchA && matchB) {
+        return { verified: true, matchedTitle: matchA.orig };
+      }
+      return { verified: false, matchedTitle: canonical };
+    }
+
+    // =========================================================================
+    // 4. GAME STATE & CARD RENDERER (CLEAN NAMES ONLY — NO MONIKER TAGS)
+    // =========================================================================
+    function renderCardHTML(card, options = {}) {
+      const {
+        size = 'normal', // 'small' | 'normal' | 'large'
+        selected = false,
+        clickable = false,
+        onClickAttr = ''
+      } = options;
+
+      const cat = CATEGORIES[card.cat];
+      const displayName = cleanCardName(card.name);
+      const element = clickable ? 'button' : 'div';
+      const buttonAttrs = clickable ? `type="button" aria-label="${displayName}" aria-pressed="${selected}" ${onClickAttr}` : '';
+      const dimensions =
+        size === 'large'
+          ? 'w-48 h-68 sm:w-56 sm:h-80 p-3.5'
+          : size === 'small'
+          ? 'w-32 h-46 p-2'
+          : 'w-36 h-52 sm:w-40 sm:h-58 p-2.5';
+
+      const portraitHeight =
+        size === 'large'
+          ? 'h-40 sm:h-48'
+          : size === 'small'
+          ? 'h-24'
+          : 'h-28 sm:h-32';
+
+      return `
+        <${element} ${buttonAttrs}
+          class="tfi-card bg-gradient-to-br ${cat.gradient} border-2 ${cat.border} ${dimensions} flex flex-col justify-between shadow-xl ${clickable ? 'hand-card cursor-pointer text-left' : ''} ${selected ? 'selected' : ''}">
+          
+          <!-- Top Badge -->
+          <span class="flex items-center justify-between gap-1 z-10">
+            <span class="px-1.5 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider ${cat.badge} shadow truncate">
+              ${cat.icon} ${cat.label}
+            </span>
+            <span class="text-[9px] font-bold text-white/70 shrink-0">#${String(card.id).padStart(2, '0')}</span>
+          </span>
+
+          <!-- Bespoke Illustrated Celebrity Portrait Frame -->
+          <span class="relative w-full ${portraitHeight} my-1.5 rounded-xl bg-black/45 border border-amber-300/35 overflow-hidden shadow-inner z-10 flex items-center justify-center" aria-hidden="true">
+            ${generatePortraitSVG(card)}
+          </span>
+
+          <!-- Clean Name Only -->
+          <span class="block text-center z-10">
+            <span class="card-name font-extrabold text-white leading-tight ${size === 'large' ? 'text-base sm:text-lg' : 'text-xs sm:text-sm'} drop-shadow line-clamp-2">
+              ${displayName}
+            </span>
+          </span>
+
+          <!-- Bottom Bar -->
+          <span class="border-t border-white/15 pt-1 mt-1 flex items-center justify-between text-[8px] text-white/70 uppercase tracking-widest z-10">
+            <span>TFI Banisa</span>
+            <span>★ ★ ★</span>
+          </span>
+        </${element}>
+      `;
+    }
+
+    // =========================================================================
+    // 5. LOBBY & GAME INITIALIZATION
+    // =========================================================================
+    function renderLobby() {
+      const container = document.getElementById('mainContainer');
+      const homeBtn = document.getElementById('headerHomeBtn');
+      if (homeBtn) homeBtn.classList.add('hidden');
+      if (!container) return;
+
+      container.innerHTML = `
+        <div class="flex-1 flex flex-col justify-center max-w-4xl mx-auto w-full py-4 animate-pop-in">
+          <!-- Hero Banner -->
+          <div class="text-center mb-6 sm:mb-8">
+            <div class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/35 text-amber-300 text-xs font-bold uppercase tracking-widest mb-3">
+              <span>🎭</span> 75 Icons • 6 Categories • Pure Tollywood Connect
+            </div>
+            <h2 class="font-cinema text-3xl sm:text-5xl font-black gold-gradient-text tracking-wide mb-2">
+              TFI BANISA
+            </h2>
+            <p class="text-gray-300 text-sm sm:text-base max-w-xl mx-auto">
+              Connect Telugu cinema icons through shared movies, prove your Tollywood filmography knowledge, and empty your hand first!
+            </p>
+          </div>
+
+          <!-- Setup Card -->
+          <div class="bg-[#150f21]/90 border border-amber-500/30 rounded-3xl p-5 sm:p-8 shadow-2xl backdrop-blur-md">
+            
+            <!-- Game Mode Selector -->
+            <label class="block text-xs font-bold uppercase tracking-wider text-amber-300 mb-3">
+              1. Choose Game Mode
+            </label>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
+              <button onclick="setLobbyMode('BOTS')"
+                class="p-4 rounded-2xl border-2 text-left transition ${lobbyMode === 'BOTS' ? 'border-amber-400 bg-amber-500/15' : 'border-white/10 bg-black/30 hover:border-white/25'}">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="text-lg font-extrabold text-white">🤖 Solo vs TFI Bots</span>
+                  ${lobbyMode === 'BOTS' ? '<span class="text-xs px-2 py-0.5 rounded-full bg-amber-400 text-black font-bold">Selected</span>' : ''}
+                </div>
+                <p class="text-xs text-gray-400">Play against die-hard AI TFI fans who connect real Telugu movies from their hand!</p>
+              </button>
+
+              <button onclick="setLobbyMode('PASS_PLAY')"
+                class="p-4 rounded-2xl border-2 text-left transition ${lobbyMode === 'PASS_PLAY' ? 'border-amber-400 bg-amber-500/15' : 'border-white/10 bg-black/30 hover:border-white/25'}">
+                <div class="flex items-center justify-between mb-1">
+                  <span class="text-lg font-extrabold text-white">📱 Pass & Play (2–8)</span>
+                  ${lobbyMode === 'PASS_PLAY' ? '<span class="text-xs px-2 py-0.5 rounded-full bg-amber-400 text-black font-bold">Selected</span>' : ''}
+                </div>
+                <p class="text-xs text-gray-400">Play with friends on one device with privacy turn-shields so nobody peeks at your hand.</p>
+              </button>
+            </div>
+
+            <!-- Player Configuration -->
+            <div class="mb-6">
+              ${lobbyMode === 'BOTS' ? `
+                <label class="block text-xs font-bold uppercase tracking-wider text-amber-300 mb-3">
+                  2. Number of AI Banisa Opponents
+                </label>
+                <div class="grid grid-cols-3 gap-3">
+                  ${[1, 2, 3].map(n => `
+                    <button onclick="setBotCount(${n})"
+                      class="py-3 rounded-xl border font-bold text-sm transition ${botCount === n ? 'bg-amber-500 text-black border-amber-400' : 'bg-black/40 text-gray-300 border-white/10 hover:border-white/30'}">
+                      ${n} Bot${n > 1 ? 's' : ''} (${n + 1}P)
+                    </button>
+                  `).join('')}
+                </div>
+              ` : `
+                <div class="flex flex-wrap items-center justify-between gap-y-2 mb-3">
+                  <label class="text-xs font-bold uppercase tracking-wider text-amber-300">
+                    2. Players (${passPlayerNames.length} / 8)
+                  </label>
+                  <div class="flex gap-2">
+                    <button onclick="removePassPlayer()" ${passPlayerNames.length <= 2 ? 'disabled' : ''}
+                      class="px-3 py-1 rounded-lg bg-white/10 hover:bg-white/20 disabled:opacity-30 text-xs font-bold">
+                      - Remove
+                    </button>
+                    <button onclick="addPassPlayer()" ${passPlayerNames.length >= 8 ? 'disabled' : ''}
+                      class="px-3 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 disabled:opacity-30 text-xs font-bold text-amber-300">
+                      + Add Player
+                    </button>
+                  </div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  ${passPlayerNames.map((name, idx) => `
+                    <div class="flex items-center gap-2 bg-black/40 border border-white/10 rounded-xl px-3 py-2">
+                      <span class="text-xs font-bold text-amber-400 w-6">P${idx + 1}</span>
+                      <input type="text" value="${name}" onchange="updatePassPlayerName(${idx}, this.value)"
+                        placeholder="Player ${idx + 1} Name"
+                        class="bg-transparent text-sm text-white font-semibold focus:outline-none w-full min-w-0" />
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
+
+            <!-- House Rules Toggles -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-7">
+              <label class="flex items-center justify-between p-3.5 rounded-xl bg-black/35 border border-white/10 cursor-pointer">
+                <div>
+                  <div class="text-sm font-bold text-white">No Repeat Movies</div>
+                  <div class="body-copy text-xs text-gray-400">Ban reusing RRR/Baahubali twice</div>
+                </div>
+                <input type="checkbox" ${lobbyNoRepeat ? 'checked' : ''} onchange="lobbyNoRepeat = this.checked"
+                  class="w-5 h-5 shrink-0 accent-amber-500 rounded cursor-pointer" />
+              </label>
+
+              <label class="flex items-center justify-between p-3.5 rounded-xl bg-black/35 border border-white/10 cursor-pointer">
+                <div>
+                  <div class="text-sm font-bold text-white">Movie Autocomplete Hints</div>
+                  <div class="body-copy text-xs text-gray-400">Suggest known TFI movie titles</div>
+                </div>
+                <input type="checkbox" ${lobbyShowHints ? 'checked' : ''} onchange="lobbyShowHints = this.checked"
+                  class="w-5 h-5 shrink-0 accent-amber-500 rounded cursor-pointer" />
+              </label>
+            </div>
+
+            <!-- Start Button -->
+            <button onclick="startGame()"
+              class="w-full py-4 rounded-2xl bg-gradient-to-r from-amber-400 via-amber-500 to-amber-600 text-black font-cinema font-black text-lg sm:text-xl tracking-wider shadow-xl shadow-amber-500/25 hover:brightness-110 active:scale-[0.99] transition">
+              🎬 DEAL THE 75-CARD DECK
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function setLobbyMode(mode) {
+      lobbyMode = mode;
+      renderLobby();
+    }
+
+    function setBotCount(n) {
+      botCount = n;
+      renderLobby();
+    }
+
+    function addPassPlayer() {
+      if (passPlayerNames.length < 8) {
+        const defaults = ['Baahubali', 'Sivagami', 'Devasena', 'Kattappa', 'Bhallala', 'Srivalli', 'Tillu', 'Pushpa'];
+        passPlayerNames.push(defaults[passPlayerNames.length] || `Player ${passPlayerNames.length + 1}`);
+        renderLobby();
+      }
+    }
+
+    function removePassPlayer() {
+      if (passPlayerNames.length > 2) {
+        passPlayerNames.pop();
+        renderLobby();
+      }
+    }
+
+    function updatePassPlayerName(idx, val) {
+      passPlayerNames[idx] = val.trim() || `Player ${idx + 1}`;
+    }
+
+    function confirmReturnHome() {
+      if (state.screen === 'LOBBY') return;
+      state.screen = 'LOBBY';
+      renderLobby();
+    }
+
+    function startGame() {
+      const deck = shuffle(TFI_DECK_DATA);
+      let players = [];
+
+      if (lobbyMode === 'BOTS') {
+        const botPersonas = [
+          { name: 'Brahmanandam Bot 🎭', isBot: true },
+          { name: 'Rajamouli Bot 🎬', isBot: true },
+          { name: 'DSP Rockstar Bot 🎵', isBot: true }
+        ];
+        players.push({ id: 0, name: 'You (Banisa)', isBot: false, hand: [], calledBanisa: false });
+        for (let i = 0; i < botCount; i++) {
+          players.push({ id: i + 1, name: botPersonas[i].name, isBot: true, hand: [], calledBanisa: false });
+        }
+      } else {
+        players = passPlayerNames.map((name, idx) => ({
+          id: idx,
+          name: name || `Player ${idx + 1}`,
+          isBot: false,
+          hand: [],
+          calledBanisa: false
+        }));
+      }
+
+      const handSize = players.length >= 6 ? 5 : 7;
+      for (let r = 0; r < handSize; r++) {
+        for (let p of players) {
+          p.hand.push(deck.pop());
+        }
+      }
+
+      const firstCenterCard = deck.pop();
+
+      state.mode = lobbyMode;
+      state.noRepeatMovies = lobbyNoRepeat;
+      state.showHints = lobbyShowHints;
+      state.players = players;
+      state.drawPile = deck;
+      state.playPile = [firstCenterCard];
+      state.usedMovies = [];
+      state.currentPlayerIdx = 0;
+      state.selectedCardId = null;
+      state.movieInput = '';
+      state.hasDrawnThisTurn = false;
+      state.lastDrawnCardId = null;
+      state.pendingPlay = null;
+      state.winner = null;
+      state.actionLog = [];
+
+      addLog(`Game started! Center card: ${firstCenterCard.name}.`);
+
+      if (state.mode === 'PASS_PLAY') {
+        state.screen = 'PASS_DEVICE';
+      } else {
+        state.screen = 'PLAYING';
+      }
+
+      renderGame();
+    }
+
+    // =========================================================================
+    // 6. CORE GAMEPLAY & TURN FLOW
+    // =========================================================================
+    function drawFromDeck(count = 1) {
+      const drawn = [];
+      for (let i = 0; i < count; i++) {
+        if (state.drawPile.length === 0) {
+          // Reshuffle playPile except top card
+          if (state.playPile.length > 1) {
+            const top = state.playPile.pop();
+            state.drawPile = shuffle(state.playPile);
+            state.playPile = [top];
+            addLog('Draw pile empty — reshuffled played cards!');
+          } else {
+            break;
+          }
+        }
+        if (state.drawPile.length > 0) {
+          drawn.push(state.drawPile.pop());
+        }
+      }
+      return drawn;
+    }
+
+    function selectHandCard(cardId) {
+      const currentPlayer = state.players[state.currentPlayerIdx];
+      if (currentPlayer.isBot || state.screen !== 'PLAYING') return;
+
+      if (state.hasDrawnThisTurn && state.lastDrawnCardId !== cardId) {
+        showToast('You already drew a card this turn—you can only play the drawn card or Pass!', 'warning');
+        return;
+      }
+
+      state.selectedCardId = state.selectedCardId === cardId ? null : cardId;
+      state.movieInput = '';
+      renderGame();
+    }
+
+    function handleMovieInput(val) {
+      state.movieInput = val;
+    }
+
+    function fillMovieSuggestion(title) {
+      state.movieInput = title;
+      const inputEl = document.getElementById('movieTitleInput');
+      if (inputEl) inputEl.value = title;
+    }
+
+    function handleDrawCard() {
+      const player = state.players[state.currentPlayerIdx];
+      if (player.isBot || state.hasDrawnThisTurn) return;
+
+      const drawn = drawFromDeck(1);
+      if (drawn.length === 0) {
+        showToast('No more cards left in the deck!', 'warning');
+        return;
+      }
+
+      const newCard = drawn[0];
+      player.hand.push(newCard);
+      player.calledBanisa = false;
+      state.hasDrawnThisTurn = true;
+      state.lastDrawnCardId = newCard.id;
+      state.selectedCardId = newCard.id;
+      state.movieInput = '';
+
+      addLog(`${player.name} drew a card.`);
+      showToast(`Drew <strong>${newCard.name}</strong>! Play it if you know a movie, or Pass Turn.`, 'info');
+      renderGame();
+    }
+
+    function handlePassTurn() {
+      const player = state.players[state.currentPlayerIdx];
+      addLog(`${player.name} passed their turn.`);
+      advanceToNextPlayer();
+    }
+
+    function shoutTfiBanisa() {
+      const player = state.players[state.currentPlayerIdx];
+      player.calledBanisa = true;
+      showToast(`📣 <strong>${player.name}</strong> shouted <strong>"TFI BANISA!"</strong>`, 'success');
+      addLog(`${player.name} shouted "TFI BANISA!"`);
+      renderGame();
+    }
+
+    function catchMissedBanisa(targetPlayerIdx) {
+      const target = state.players[targetPlayerIdx];
+      if (target.hand.length === 1 && !target.calledBanisa) {
+        const penalty = drawFromDeck(2);
+        target.hand.push(...penalty);
+        showToast(`🚨 Caught! <strong>${target.name}</strong> forgot to say "TFI BANISA!" (+2 penalty cards)`, 'danger');
+        addLog(`${target.name} was caught forgetting "TFI BANISA!" and drew 2 cards.`);
+        renderGame();
+      }
+    }
+
+    function submitCardPlay() {
+      const player = state.players[state.currentPlayerIdx];
+      const cardIdx = player.hand.findIndex(c => c.id === state.selectedCardId);
+      if (cardIdx === -1) {
+        showToast('Select a card from your hand first!', 'warning');
+        return;
+      }
+
+      const movieName = state.movieInput.trim();
+      if (!movieName) {
+        showToast('Name the connecting Telugu movie!', 'warning');
+        return;
+      }
+
+      const previousTopCard = state.playPile[state.playPile.length - 1];
+      const selectedCard = player.hand[cardIdx];
+      const verification = verifyMovieConnection(previousTopCard.name, selectedCard.name, movieName);
+      const canonicalMovie = verification.verified ? verification.matchedTitle : movieName;
+
+      if (
+        state.noRepeatMovies &&
+        (state.usedMovies.includes(movieName.toLowerCase()) ||
+          state.usedMovies.includes(canonicalMovie.toLowerCase()))
+      ) {
+        showToast(`"${canonicalMovie}" was already used this round! Pick another movie.`, 'danger');
+        return;
+      }
+
+      // If verified directly in the TFI filmography database, accept immediately!
+      if (verification.verified) {
+        finalizeValidCardPlay(cardIdx, canonicalMovie);
+        return;
+      }
+
+      // If not found in database, open friendly Table Honor verification prompt
+      state.pendingPlay = {
+        playerIdx: state.currentPlayerIdx,
+        cardIdx,
+        card: selectedCard,
+        previousTopCard,
+        movieName
+      };
+      state.screen = 'VERIFY_MOVIE';
+      renderGame();
+    }
+
+    function finalizeValidCardPlay(cardIdx, confirmedMovieTitle) {
+      const player = state.players[state.currentPlayerIdx];
+      const card = player.hand.splice(cardIdx, 1)[0];
+      state.playPile.push(card);
+
+      if (!state.usedMovies.includes(confirmedMovieTitle.toLowerCase())) {
+        state.usedMovies.push(confirmedMovieTitle.toLowerCase());
+      }
+
+      addLog(`✅ ${player.name} played ${card.name} via "${confirmedMovieTitle}".`);
+      showToast(`🎬 Valid connection: <strong>${confirmedMovieTitle}</strong>!`, 'success');
+
+      state.pendingPlay = null;
+
+      // Check Win Condition
+      if (player.hand.length === 0) {
+        state.winner = player;
+        state.screen = 'GAME_OVER';
+        addLog(`🏆 ${player.name} emptied their hand and won the round!`);
+        renderGame();
+        return;
+      }
+
+      advanceToNextPlayer();
+    }
+
+    function approvePendingMovieByTable() {
+      const pending = state.pendingPlay;
+      if (!pending) return;
+      finalizeValidCardPlay(pending.cardIdx, pending.movieName);
+    }
+
+    function rejectPendingMovie() {
+      const pending = state.pendingPlay;
+      if (!pending) return;
+      const player = state.players[pending.playerIdx];
+
+      state.pendingPlay = null;
+      state.screen = 'PLAYING';
+
+      if (!state.hasDrawnThisTurn) {
+        const drawn = drawFromDeck(1);
+        if (drawn.length > 0) {
+          player.hand.push(drawn[0]);
+          player.calledBanisa = false;
+        }
+        addLog(`❌ "${pending.movieName}" wasn't a match — ${player.name} drew 1 card and passed.`);
+        showToast(`Not a valid shared movie! Drew 1 card and passed turn.`, 'warning');
+      } else {
+        addLog(`❌ "${pending.movieName}" wasn't a match — ${player.name} passed their turn.`);
+        showToast(`Not a valid shared movie! Turn passed.`, 'warning');
+      }
+
+      advanceToNextPlayer();
+    }
+
+    function advanceToNextPlayer() {
+      state.selectedCardId = null;
+      state.movieInput = '';
+      state.hasDrawnThisTurn = false;
+      state.lastDrawnCardId = null;
+      state.currentPlayerIdx = (state.currentPlayerIdx + 1) % state.players.length;
+
+      const nextPlayer = state.players[state.currentPlayerIdx];
+      if (state.mode === 'PASS_PLAY' && !nextPlayer.isBot) {
+        state.screen = 'PASS_DEVICE';
+      } else {
+        state.screen = 'PLAYING';
+      }
+
+      renderGame();
+    }
+
+    function revealPassDeviceTurn() {
+      state.screen = 'PLAYING';
+      renderGame();
+    }
+
+    // =========================================================================
+    // 7. BOT AI LOGIC (PURE FILMOGRAPHY MATCHING — NO BLUFFING)
+    // =========================================================================
+    function executeBotTurn() {
+      if (state.screen !== 'PLAYING') return;
+      const bot = state.players[state.currentPlayerIdx];
+      if (!bot || !bot.isBot) return;
+
+      const topCard = state.playPile[state.playPile.length - 1];
+
+      // Find all playable cards in bot's hand with unused movies
+      let candidates = [];
+      for (const card of bot.hand) {
+        const shared = getSharedMovies(topCard.name, card.name).filter(
+          m => !state.noRepeatMovies || !state.usedMovies.includes(m.toLowerCase())
+        );
+        if (shared.length > 0) {
+          candidates.push({ card, movie: shared[0] });
+        }
+      }
+
+      // If no valid connection in hand, draw 1 card and check if it connects
+      if (candidates.length === 0) {
+        const drawn = drawFromDeck(1);
+        if (drawn.length > 0) {
+          const newCard = drawn[0];
+          bot.hand.push(newCard);
+          bot.calledBanisa = false;
+          addLog(`${bot.name} drew a card.`);
+
+          const shared = getSharedMovies(topCard.name, newCard.name).filter(
+            m => !state.noRepeatMovies || !state.usedMovies.includes(m.toLowerCase())
+          );
+          if (shared.length > 0) {
+            candidates.push({ card: newCard, movie: shared[0] });
+          }
+        }
+      }
+
+      if (candidates.length === 0) {
+        addLog(`${bot.name} couldn't match a movie and passed.`);
+        advanceToNextPlayer();
+        return;
+      }
+
+      const pick = candidates[Math.floor(Math.random() * candidates.length)];
+      const idx = bot.hand.findIndex(c => c.id === pick.card.id);
+      bot.hand.splice(idx, 1);
+      state.playPile.push(pick.card);
+
+      if (!state.usedMovies.includes(pick.movie.toLowerCase())) {
+        state.usedMovies.push(pick.movie.toLowerCase());
+      }
+
+      if (bot.hand.length === 1 && Math.random() < 0.85) {
+        bot.calledBanisa = true;
+        addLog(`${bot.name} shouted "TFI BANISA!"`);
+      }
+
+      addLog(`✅ ${bot.name} played ${pick.card.name} via "${pick.movie}".`);
+
+      if (bot.hand.length === 0) {
+        state.winner = bot;
+        state.screen = 'GAME_OVER';
+        addLog(`🏆 ${bot.name} emptied their hand and won the round!`);
+        renderGame();
+        return;
+      }
+
+      advanceToNextPlayer();
+    }
+
+    // =========================================================================
+    // 8. MAIN GAME SCREENS RENDERER
+    // =========================================================================
+    function renderGame() {
+      const container = document.getElementById('mainContainer');
+      const homeBtn = document.getElementById('headerHomeBtn');
+      if (homeBtn) homeBtn.classList.remove('hidden');
+
+      if (state.screen === 'GAME_OVER') {
+        const winner = state.winner || state.players[0];
+        container.innerHTML = `
+          <div class="flex-1 flex items-center justify-center py-6">
+            <div class="bg-[#150f21]/95 border-2 border-amber-400/60 rounded-3xl p-6 sm:p-10 max-w-xl w-full text-center shadow-2xl animate-pop-in">
+              <div class="text-5xl mb-3">🏆</div>
+              <div class="text-xs font-extrabold uppercase tracking-widest text-amber-300 mb-1">Round Champion</div>
+              <h2 class="font-cinema text-3xl sm:text-4xl font-black gold-gradient-text mb-3">${winner.name} Wins!</h2>
+              <p class="text-sm text-gray-300 mb-6">
+                Emptied their hand first with true TFI Banisa cinema knowledge!
+              </p>
+              <div class="body-copy bg-black/40 border border-white/10 rounded-2xl p-4 mb-6 text-left max-h-48 overflow-y-auto space-y-1.5 text-xs text-gray-300">
+                ${state.actionLog.slice(0, 12).map(item => `
+                  <div><span class="text-gray-500 mr-1.5">[${item.time}]</span>${item.text}</div>
+                `).join('')}
+              </div>
+              <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                <button onclick="startGame()" class="px-6 py-3 rounded-xl bg-gradient-to-r from-amber-400 to-amber-600 text-black font-extrabold hover:brightness-110 transition">
+                  🔄 Play Again
+                </button>
+                <button onclick="confirmReturnHome()" class="px-6 py-3 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white font-bold transition">
+                  🏠 Main Lobby
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      if (state.screen === 'PASS_DEVICE') {
+        const nextPlayer = state.players[state.currentPlayerIdx];
+        container.innerHTML = `
+          <div class="flex-1 flex items-center justify-center py-6">
+            <div class="bg-[#150f21]/95 border border-amber-400/50 rounded-3xl p-6 sm:p-10 max-w-md w-full text-center shadow-2xl animate-pop-in">
+              <div class="text-4xl mb-3">🙈</div>
+              <div class="text-xs uppercase tracking-widest text-amber-300 font-bold mb-1">Pass & Play Privacy Shield</div>
+              <h2 class="font-cinema text-2xl sm:text-3xl font-black text-white mb-2">Pass Device to ${nextPlayer.name}</h2>
+              <p class="text-sm text-gray-400 mb-6">
+                Make sure other players aren't peeking at ${nextPlayer.name}'s ${nextPlayer.hand.length} card${nextPlayer.hand.length === 1 ? '' : 's'}.
+              </p>
+              <button onclick="revealPassDeviceTurn()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-600 text-black font-extrabold text-base hover:brightness-110 transition shadow-lg">
+                I'm ${nextPlayer.name} — Show My Hand
+              </button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const currentPlayer = state.players[state.currentPlayerIdx];
+      const topCard = state.playPile[state.playPile.length - 1];
+      const selectedCard = currentPlayer.hand.find(c => c.id === state.selectedCardId) || null;
+      const sharedSuggestions = selectedCard
+        ? getSharedMovies(topCard.name, selectedCard.name).filter(
+            m => !state.noRepeatMovies || !state.usedMovies.includes(m.toLowerCase())
+          )
+        : [];
+
+      container.innerHTML = `
+        <div class="flex-1 flex flex-col justify-between gap-4">
+
+          <!-- Opponents / Players Strip -->
+          <div class="player-roster flex items-center gap-2.5 overflow-x-auto pb-1">
+            ${state.players.map((p, idx) => {
+              const isTurn = idx === state.currentPlayerIdx;
+              const missedBanisa = p.hand.length === 1 && !p.calledBanisa && idx !== state.currentPlayerIdx;
+              return `
+                <div class="shrink-0 px-3.5 py-2 rounded-2xl border transition ${isTurn ? 'bg-amber-500/20 border-amber-400 shadow-lg shadow-amber-500/15' : 'bg-black/40 border-white/10'}">
+                  <div class="flex flex-wrap items-center gap-2">
+                    <span class="w-2 h-2 shrink-0 rounded-full ${isTurn ? 'bg-amber-400 animate-ping' : 'bg-gray-600'}"></span>
+                    <span class="font-bold text-xs sm:text-sm text-white">${p.name}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-extrabold ${p.hand.length === 1 ? 'bg-rose-500 text-white' : 'bg-white/10 text-amber-200'}">
+                      ${p.hand.length} ${p.hand.length === 1 ? 'Card!' : 'Cards'}
+                    </span>
+                    ${p.hand.length === 1 && p.calledBanisa ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-bold">BANISA!</span>' : ''}
+                  </div>
+                  ${missedBanisa ? `
+                    <button onclick="catchMissedBanisa(${idx})" class="mt-1.5 w-full py-1 px-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-[10px] font-extrabold uppercase tracking-wider pulse-danger">
+                      🚨 Catch Missed "TFI Banisa!" (+2)
+                    </button>
+                  ` : ''}
+                </div>
+              `;
+            }).join('')}
+          </div>
+
+          <!-- Center Arena: Draw Pile | Center Card | Table Feed -->
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center my-auto py-2">
+
+            <!-- Left: Draw Pile & Used Movies Info -->
+            <div class="lg:col-span-3 flex lg:flex-col items-center justify-around lg:justify-center gap-3 bg-black/30 border border-white/10 rounded-2xl p-3.5">
+              <div class="flex flex-col items-center">
+                <div class="card-back w-24 h-36 sm:w-28 sm:h-40 rounded-xl flex flex-col items-center justify-center shadow-xl">
+                  <span class="text-2xl mb-1">🎬</span>
+                  <span class="font-cinema text-[10px] font-bold text-amber-300 tracking-wider">DRAW PILE</span>
+                  <span class="text-xs font-extrabold text-white mt-1">${state.drawPile.length} left</span>
+                </div>
+              </div>
+              <div class="text-center lg:mt-2">
+                <div class="text-[11px] uppercase tracking-wider text-gray-400 font-bold">Movies Named</div>
+                <div class="text-lg font-black text-amber-400">${state.usedMovies.length}</div>
+                ${state.noRepeatMovies ? '<div class="text-[10px] text-amber-200/70">No-Repeat Active</div>' : '<div class="text-[10px] text-emerald-300/70">Repeats Allowed</div>'}
+              </div>
+            </div>
+
+            <!-- Center: Active Center Card OR Table Honor Verify Panel -->
+            <div class="lg:col-span-6 flex flex-col items-center justify-center">
+              ${state.screen === 'VERIFY_MOVIE' && state.pendingPlay ? renderVerifyMoviePanel() : `
+                <div class="text-center mb-2">
+                  <span class="inline-block px-3 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-bold uppercase tracking-widest md:inline">
+                    Center Card — Match a Movie!
+                  </span>
+                </div>
+                <div class="animate-pop-in">
+                  ${renderCardHTML(topCard, { size: 'large' })}
+                </div>
+                ${currentPlayer.isBot ? `
+                  <div class="mt-4 flex items-center gap-2 text-amber-300 font-bold text-sm animate-pulse">
+                    <span>🤖 ${currentPlayer.name} is thinking of a Telugu movie...</span>
+                  </div>
+                ` : ''}
+              `}
+            </div>
+
+            <!-- Right: Live Table Commentary Log -->
+            <div class="lg:col-span-3 bg-black/40 border border-white/10 rounded-2xl p-3.5 h-44 lg:h-64 flex flex-col">
+              <div class="text-xs font-extrabold uppercase tracking-wider text-amber-300 border-b border-white/10 pb-2 mb-2 flex items-center justify-between">
+                <span>🎙️ Table Feed</span>
+                <span class="text-[10px] text-gray-400">${state.mode === 'BOTS' ? 'Solo vs Bots' : 'Pass & Play'}</span>
+              </div>
+              <div class="body-copy flex-1 overflow-y-auto space-y-2 text-xs pr-1">
+                ${state.actionLog.map(item => `
+                  <div class="text-gray-300 leading-snug border-l-2 border-amber-500/40 pl-2">
+                    <span class="text-[10px] text-gray-500 mr-1">${item.time}</span>
+                    <span>${item.text}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom Player Controls & Hand -->
+          ${!currentPlayer.isBot && state.screen === 'PLAYING' ? `
+            <div class="bg-[#150f21]/95 border border-amber-500/35 rounded-3xl p-4 sm:p-5 shadow-2xl">
+              
+              <!-- Play Action Bar -->
+              <div class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 pb-4 mb-4 border-b border-white/10">
+                <div>
+                  <div class="flex flex-wrap items-center gap-2 md:flex-nowrap">
+                    <h3 class="font-extrabold text-base sm:text-lg text-white">
+                      ${currentPlayer.name}'s Turn
+                    </h3>
+                    ${currentPlayer.hand.length <= 2 ? `
+                      <button onclick="shoutTfiBanisa()"
+                        class="px-3 py-1 rounded-full text-xs font-black uppercase tracking-wider transition ${currentPlayer.calledBanisa ? 'bg-emerald-500 text-black' : 'bg-amber-400 text-black hover:scale-105 shadow-lg shadow-amber-500/30'}">
+                        ${currentPlayer.calledBanisa ? '📣 TFI BANISA CALLED!' : '📣 Shout TFI BANISA!'}
+                      </button>
+                    ` : ''}
+                  </div>
+                  <p class="text-xs text-gray-400 mt-0.5">
+                    ${selectedCard
+                      ? `Connecting <strong class="text-amber-300">${topCard.name}</strong> + <strong class="text-amber-300">${selectedCard.name}</strong>`
+                      : 'Tap a card in your hand below to connect a Telugu movie, or draw a card.'}
+                  </p>
+                </div>
+
+                <!-- Movie Input & Play/Draw Buttons -->
+                <div class="flex flex-wrap items-center gap-2">
+                  ${selectedCard ? `
+                    <div class="movie-field relative flex-1 sm:w-64">
+                      <input id="movieTitleInput" type="text" value="${state.movieInput}"
+                        oninput="handleMovieInput(this.value)"
+                        onkeydown="if(event.key==='Enter') submitCardPlay()"
+                        placeholder="Type shared Telugu movie title"
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-black/60 border border-amber-400/60 text-sm text-white placeholder-gray-400 focus:outline-none focus:border-amber-300" />
+                    </div>
+                    <button onclick="submitCardPlay()"
+                      class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-amber-400 to-amber-600 text-black font-extrabold text-sm hover:brightness-110 transition shadow-lg">
+                      Play Card 🎬
+                    </button>
+                  ` : ''}
+
+                  ${!state.hasDrawnThisTurn ? `
+                    <button onclick="handleDrawCard()"
+                      class="px-4 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-sm font-bold text-amber-200 transition">
+                      + Draw Card
+                    </button>
+                  ` : `
+                    <button onclick="handlePassTurn()"
+                      class="px-4 py-2.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/40 text-sm font-bold text-rose-200 transition">
+                      Pass Turn ⏭️
+                    </button>
+                  `}
+                </div>
+              </div>
+
+              <!-- Optional Movie Hints Strip -->
+              ${selectedCard && state.showHints ? `
+                <div class="body-copy mb-3 flex flex-wrap items-center gap-2 text-xs">
+                  <span class="text-amber-300/80 font-semibold">💡 Known Connections:</span>
+                  ${sharedSuggestions.length > 0
+                    ? sharedSuggestions.map(title => `
+                        <button onclick="fillMovieSuggestion('${title.replace(/'/g, "\\'")}')"
+                          class="px-2.5 py-1 rounded-full bg-emerald-500/15 hover:bg-emerald-500/30 border border-emerald-500/40 text-emerald-200 font-semibold transition">
+                          ${title}
+                        </button>
+                      `).join('')
+                    : `<span class="text-amber-200/80 italic">Not in quick-DB — enter any valid shared movie for Table Approval, or draw a card.</span>`
+                  }
+                </div>
+              ` : ''}
+
+              <!-- Player's Hand Cards -->
+              <div class="hand-grid flex items-center gap-3 overflow-x-auto pt-4 pb-2 px-1">
+                ${currentPlayer.hand.map(card => renderCardHTML(card, {
+                  size: 'normal',
+                  clickable: true,
+                  selected: card.id === state.selectedCardId,
+                  onClickAttr: `onclick="selectHandCard(${card.id})"`
+                })).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+        </div>
+      `;
+
+      if (currentPlayer.isBot && state.screen === 'PLAYING') {
+        setTimeout(() => executeBotTurn(), 900);
+      }
+    }
+
+    function renderVerifyMoviePanel() {
+      const pending = state.pendingPlay;
+      const player = state.players[pending.playerIdx];
+
+      return `
+        <div class="w-full max-w-lg bg-black/80 border-2 border-amber-400 rounded-2xl p-4 sm:p-5 text-center shadow-2xl animate-pop-in">
+          <div class="inline-block px-3 py-0.5 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-extrabold uppercase tracking-wider mb-2">
+            🎬 Table Honor Verification
+          </div>
+
+          <div class="flex flex-wrap items-center justify-center gap-3 my-3 md:flex-nowrap">
+            <div class="text-center">
+              <div class="text-[10px] text-gray-400 uppercase">Center Card</div>
+              <div class="font-bold text-sm text-white">${pending.previousTopCard.name}</div>
+            </div>
+            <div class="px-3 py-1 rounded-xl bg-amber-500/20 border border-amber-400 text-amber-300 font-black text-sm">
+              "${pending.movieName}"
+            </div>
+            <div class="text-center">
+              <div class="text-[10px] text-gray-400 uppercase">Played Card</div>
+              <div class="font-bold text-sm text-white">${pending.card.name}</div>
+            </div>
+          </div>
+
+          <p class="text-xs text-gray-300 mb-4 leading-relaxed">
+            <strong>"${pending.movieName}"</strong> wasn't found in the quick filmography list for <strong>${pending.previousTopCard.name}</strong> & <strong>${pending.card.name}</strong>. If it's a valid cameo or older classic, let the table approve it!
+          </p>
+
+          <div class="flex flex-wrap items-center justify-center gap-2.5">
+            <button onclick="approvePendingMovieByTable()"
+              class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold text-sm transition">
+              ✅ Table Approves
+            </button>
+            <button onclick="rejectPendingMovie()"
+              class="px-5 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-amber-200 font-bold text-sm transition">
+              ❌ Not a Match (Draw & Pass)
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 9. MODALS (RULES & 75-CARD DECK BROWSER)
+    // =========================================================================
+    const headerMenuButton = document.getElementById('headerMenuButton');
+    const headerNav = document.getElementById('headerNav');
+    const mobileLayout = window.matchMedia('(width < 768px), (pointer: coarse) and (width < 1024px) and (height < 500px)');
+
+    function isHeaderMenuOpen() {
+      return headerMenuButton.getAttribute('aria-expanded') === 'true';
+    }
+
+    function setHeaderMenuOpen(open) {
+      headerMenuButton.setAttribute('aria-expanded', String(open));
+    }
+
+    headerMenuButton.addEventListener('click', () => setHeaderMenuOpen(!isHeaderMenuOpen()));
+    headerNav.addEventListener('click', (event) => {
+      if (!isHeaderMenuOpen() || !event.target.closest('button')) return;
+      setHeaderMenuOpen(false);
+      const modalClose = document.querySelector('.game-modal:not(.hidden) .modal-close');
+      (modalClose || headerMenuButton).focus();
+    });
+    document.addEventListener('click', (event) => {
+      if (isHeaderMenuOpen() && !event.target.closest('#headerNav, #headerMenuButton')) {
+        setHeaderMenuOpen(false);
+      }
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && isHeaderMenuOpen()) {
+        setHeaderMenuOpen(false);
+        headerMenuButton.focus();
+      }
+    });
+    mobileLayout.addEventListener('change', () => setHeaderMenuOpen(false));
+
+    function toggleRulesModal(show) {
+      const modal = document.getElementById('rulesModal');
+      modal.classList.toggle('hidden', !show);
+      if (!show && mobileLayout.matches) headerMenuButton.focus();
+    }
+
+    function toggleDeckBrowser(show) {
+      const modal = document.getElementById('deckBrowserModal');
+      modal.classList.toggle('hidden', !show);
+      if (show) renderDeckBrowser();
+      if (!show && mobileLayout.matches) headerMenuButton.focus();
+    }
+
+    function setDeckFilter(catId) {
+      state.deckFilter = catId;
+      renderDeckBrowser();
+    }
+
+    function renderDeckBrowser() {
+      const filterBar = document.getElementById('deckFilterBar');
+      const grid = document.getElementById('deckBrowserGrid');
+
+      const filters = [{ id: 'ALL', label: 'All (75)', icon: '🎬' }, ...Object.values(CATEGORIES)];
+      filterBar.innerHTML = filters.map(f => `
+        <button onclick="setDeckFilter('${f.id}')"
+          class="px-3 py-1.5 rounded-full text-xs font-bold transition ${state.deckFilter === f.id ? 'bg-amber-400 text-black' : 'bg-white/10 text-gray-300 hover:bg-white/20'}">
+          ${f.icon} ${f.label}
+        </button>
+      `).join('');
+
+      const filteredCards = state.deckFilter === 'ALL'
+        ? TFI_DECK_DATA
+        : TFI_DECK_DATA.filter(c => c.cat === state.deckFilter);
+
+      grid.innerHTML = filteredCards.map(card => `
+        <div class="flex justify-center">
+          ${renderCardHTML(card, { size: 'small' })}
+        </div>
+      `).join('');
+    }
+
+    renderLobby();
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
